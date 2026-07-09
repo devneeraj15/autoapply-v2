@@ -30,12 +30,14 @@ export default function Resume() {
   async function handleFile(file: File) {
     if (!file) return;
     const ext = file.name.split('.').pop()?.toLowerCase();
-    if (!['pdf', 'txt'].includes(ext ?? '')) {
+    if (!['pdf', 'txt', 'docx', 'doc'].includes(ext ?? '')) {
       setStage('error');
-      setStageMsg('Unsupported file type. Please upload a PDF or TXT.');
+      setStageMsg('Unsupported file type. Please upload a PDF, DOCX, or TXT.');
       return;
     }
-    if (!settings?.apiKey) {
+    
+    const isOllama = settings?.aiProvider === 'ollama';
+    if (!isOllama && !settings?.apiKey) {
       setStage('error');
       setStageMsg('Add your API key in Settings before parsing a resume.');
       return;
@@ -48,25 +50,29 @@ export default function Resume() {
       let text = '';
       if (ext === 'txt') {
         text = await file.text();
+      } else if (ext === 'docx' || ext === 'doc') {
+        const mammoth = (window as any).mammoth;
+        if (!mammoth) throw new Error('Word document parser failed to load.');
+        const ab = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer: ab });
+        text = result.value;
       } else {
-        // PDF: use pdf.js worker via dynamic import
-        const pdfjsLib = await import('pdfjs-dist');
-        pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-          'pdfjs-dist/build/pdf.worker.min.mjs',
-          import.meta.url
-        ).toString();
+        // PDF: use globally loaded pdfjsLib
+        const pdfjsLib = (window as any).pdfjsLib;
+        if (!pdfjsLib) throw new Error('PDF parser failed to load.');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/lib/pdf.worker.min.js';
         const ab = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
         const pages: string[] = [];
         for (let i = 1; i <= pdf.numPages; i++) {
           const pg = await pdf.getPage(i);
           const content = await pg.getTextContent();
-          pages.push(content.items.map((it) => ('str' in it ? it.str : '')).join(' '));
+          pages.push(content.items.map((it: any) => it.str).join(' '));
         }
         text = pages.join('\n\n');
       }
 
-      if (!text.trim()) throw new Error('Could not extract text. The PDF may be image-based.');
+      if (!text.trim()) throw new Error('Could not extract text. The file may be empty or image-based.');
 
       const res = await chrome.runtime.sendMessage({
         type: 'PARSE_RESUME',
@@ -104,7 +110,7 @@ export default function Resume() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold text-white mb-1">Resume Upload</h1>
-        <p className="text-sm text-slate-400">Upload your master PDF resume. The AI will extract structured data into your profile.</p>
+        <p className="text-sm text-slate-400">Upload your master PDF or Word resume. The AI will extract structured data into your profile.</p>
       </div>
 
       {/* Drop Zone */}
@@ -126,10 +132,10 @@ export default function Resume() {
         ) : (
           <>
             <p className="text-sm font-semibold text-white">Drop your resume here</p>
-            <p className="text-xs text-slate-500">PDF or TXT · Max 10MB</p>
+            <p className="text-xs text-slate-500">PDF, DOCX, or TXT · Max 10MB</p>
           </>
         )}
-        <input id="resumeFile" type="file" accept=".pdf,.txt" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
+        <input id="resumeFile" type="file" accept=".pdf,.txt,.docx,.doc" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
       </div>
 
       {/* Status */}
