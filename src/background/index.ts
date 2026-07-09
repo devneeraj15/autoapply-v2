@@ -64,9 +64,10 @@ async function handleGenerateContent(
   const prompt = buildGeneratePrompt(profile, jd, settings);
   const text = await callLLM(settings, prompt, true);
   try {
-    const parsed = JSON.parse(text);
+    const cleaned = cleanJSON(text);
+    const parsed = JSON.parse(cleaned);
     return { success: true, data: parsed };
-  } catch {
+  } catch (e: any) {
     return { success: false, error: 'AI returned invalid JSON. Raw: ' + text.slice(0, 300) };
   }
 }
@@ -78,9 +79,10 @@ async function handleFillForm(
   const prompt = buildFillPrompt(fields, profile, jd, settings);
   const text = await callLLM(settings, prompt, true);
   try {
-    const mapping = JSON.parse(text);
+    const cleaned = cleanJSON(text);
+    const mapping = JSON.parse(cleaned);
     return { success: true, data: { mapping } };
-  } catch {
+  } catch (e: any) {
     return { success: false, error: 'AI returned invalid JSON for form fill.' };
   }
 }
@@ -104,11 +106,11 @@ ${resumeText}`;
 
   const text = await callLLM(settings, prompt, true);
   try {
-    const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    const cleaned = cleanJSON(text);
     const parsed = JSON.parse(cleaned);
     return { success: true, data: parsed };
-  } catch {
-    return { success: false, error: 'Failed to parse resume JSON.' };
+  } catch (e: any) {
+    return { success: false, error: 'Failed to parse resume JSON. AI returned: ' + text.slice(0, 300) };
   }
 }
 
@@ -208,19 +210,37 @@ async function callGroq(apiKey: string, prompt: string, jsonMode: boolean): Prom
 
 async function callOllama(url: string, model: string, prompt: string, jsonMode: boolean): Promise<string> {
   const endpoint = `${url.replace(/\/$/, '')}/v1/chat/completions`;
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: model,
-      messages: [{ role: 'user', content: prompt }],
-      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-      temperature: 0.3,
-    }),
-  });
-  if (!res.ok) throw new Error(`Ollama error ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return data.choices[0].message.content;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: model,
+        messages: [{ role: 'user', content: prompt }],
+        ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+        temperature: 0.3,
+      }),
+    });
+    if (!res.ok) throw new Error(`Ollama error ${res.status}: ${await res.text()}`);
+    const data = await res.json();
+    return data.choices[0].message.content;
+  } catch (e: any) {
+    if (e.message.includes('Failed to fetch') || e.message.includes('Load failed')) {
+      throw new Error(`Ollama is not running at ${url}. Please make sure Ollama is open and running on your laptop (run "ollama run llama3" in your terminal).`);
+    }
+    throw e;
+  }
+}
+
+// ─── JSON Cleaning Helper ─────────────────────────────────────────
+function cleanJSON(text: string): string {
+  let cleaned = text.replace(/```json\s*/i, '').replace(/```\s*$/, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start !== -1 && end !== -1) {
+    cleaned = cleaned.slice(start, end + 1);
+  }
+  return cleaned;
 }
 
 // ─── Prompt Builders ──────────────────────────────────────────────
