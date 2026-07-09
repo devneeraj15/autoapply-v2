@@ -76,7 +76,7 @@ export default function Resume() {
 
       const res = await chrome.runtime.sendMessage({
         type: 'PARSE_RESUME',
-        payload: { resumeText: text, settings },
+        payload: { resumeText: text },
       });
 
       if (!res.success) throw new Error(res.error);

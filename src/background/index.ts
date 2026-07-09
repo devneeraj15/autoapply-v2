@@ -28,22 +28,18 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case 'GENERATE_CONTENT': {
-        const { profile, jd, settings } = message.payload as {
-          profile: UserProfile; jd: ScrapedJD; settings: AppSettings;
-        };
-        return await handleGenerateContent(profile, jd, settings);
+        const { profile, jd } = message.payload as { profile: UserProfile; jd: ScrapedJD };
+        return await handleGenerateContent(profile, jd);
       }
 
       case 'FILL_FORM': {
-        const { fields, profile, jd, settings } = message.payload as {
-          fields: FormField[]; profile: UserProfile; jd: string; settings: AppSettings;
-        };
-        return await handleFillForm(fields, profile, jd, settings);
+        const { fields, profile, jd } = message.payload as { fields: FormField[]; profile: UserProfile; jd: string };
+        return await handleFillForm(fields, profile, jd);
       }
 
       case 'PARSE_RESUME': {
-        const { resumeText, settings } = message.payload as { resumeText: string; settings: AppSettings };
-        return await handleParseResume(resumeText, settings);
+        const { resumeText } = message.payload as { resumeText: string };
+        return await handleParseResume(resumeText);
       }
 
       default:
@@ -59,8 +55,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 // ─── Generate Cover Letter + Tailored Summary ─────────────────────
 async function handleGenerateContent(
-  profile: UserProfile, jd: ScrapedJD, settings: AppSettings
+  profile: UserProfile, jd: ScrapedJD
 ): Promise<BgResponse> {
+  const settings = await getSettings();
   const prompt = buildGeneratePrompt(profile, jd, settings);
   const text = await callLLM(settings, prompt, true);
   try {
@@ -74,8 +71,9 @@ async function handleGenerateContent(
 
 // ─── Form Auto-Fill ───────────────────────────────────────────────
 async function handleFillForm(
-  fields: FormField[], profile: UserProfile, jd: string, settings: AppSettings
+  fields: FormField[], profile: UserProfile, jd: string
 ): Promise<BgResponse> {
+  const settings = await getSettings();
   const prompt = buildFillPrompt(fields, profile, jd, settings);
   const text = await callLLM(settings, prompt, true);
   try {
@@ -88,7 +86,8 @@ async function handleFillForm(
 }
 
 // ─── Resume Parser ────────────────────────────────────────────────
-async function handleParseResume(resumeText: string, settings: AppSettings): Promise<BgResponse> {
+async function handleParseResume(resumeText: string): Promise<BgResponse> {
+  const settings = await getSettings();
   const prompt = `You are an expert resume parser. Extract ALL structured information from the resume text below.
 
 Return ONLY a valid JSON object with these exact fields:

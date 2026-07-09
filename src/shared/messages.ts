@@ -14,9 +14,9 @@ export type BackgroundToContent =
 
 // ─── Popup → Background ───────────────────────────────────────────
 export type PopupToBackground =
-  | { type: 'GENERATE_CONTENT'; payload: { profile: UserProfile; jd: ScrapedJD; settings: AppSettings } }
-  | { type: 'FILL_FORM'; payload: { fields: FormField[]; profile: UserProfile; jd: string; settings: AppSettings } }
-  | { type: 'PARSE_RESUME'; payload: { resumeText: string; settings: AppSettings } }
+  | { type: 'GENERATE_CONTENT'; payload: { profile: UserProfile; jd: ScrapedJD } }
+  | { type: 'FILL_FORM'; payload: { fields: FormField[]; profile: UserProfile; jd: string } }
+  | { type: 'PARSE_RESUME'; payload: { resumeText: string } }
   | { type: 'CHECK_PROFILE' };
 
 // ─── Unified Message Type ─────────────────────────────────────────

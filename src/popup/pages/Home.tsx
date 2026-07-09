@@ -39,7 +39,8 @@ export default function Home() {
       setStageError('Please complete your profile in Settings first.');
       return;
     }
-    if (!settings?.apiKey) {
+    const isOllama = settings?.aiProvider === 'ollama';
+    if (!isOllama && !settings?.apiKey) {
       setStageError('Please add your API key in Settings.');
       return;
     }
@@ -52,7 +53,7 @@ export default function Home() {
     try {
       const res = await chrome.runtime.sendMessage({
         type: 'GENERATE_CONTENT',
-        payload: { profile, jd: currentJD, settings },
+        payload: { profile, jd: currentJD },
       });
       if (!res.success) throw new Error(res.error);
       setGeneratedContent(res.data as AIGeneratedContent);
