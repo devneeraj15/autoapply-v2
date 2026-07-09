@@ -1,4 +1,4 @@
-export type AIProvider = 'openai' | 'anthropic' | 'gemini';
+export type AIProvider = 'openai' | 'anthropic' | 'gemini' | 'groq' | 'ollama';
 export type Currency = 'INR' | 'USD' | 'EUR' | 'GBP';
 export type ApplicationStatus = 'Applied' | 'Screening' | 'Interview' | 'Offer' | 'Rejected' | 'Withdrawn';
 
@@ -50,6 +50,8 @@ export interface AppSettings {
   targetCurrency: Currency;
   autoScrapeJD: boolean;
   showHumanFallback: boolean;
+  ollamaUrl?: string;
+  ollamaModel?: string;
 }
 
 // ─── Job Tracker ──────────────────────────────────────────────────

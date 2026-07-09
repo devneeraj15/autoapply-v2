@@ -15,12 +15,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       case 'CHECK_PROFILE': {
         const profile = await getProfile();
         const settings = await getSettings();
+        const hasProfile = !!profile.firstName;
+        const hasKey = settings.aiProvider === 'ollama' ? true : !!settings.apiKey;
         return {
           success: true,
           data: {
-            hasProfile: !!profile.firstName,
-            hasKey: !!settings.apiKey,
-            ready: !!profile.firstName && !!settings.apiKey,
+            hasProfile,
+            hasKey,
+            ready: hasProfile && hasKey,
           },
         };
       }
@@ -112,13 +114,24 @@ ${resumeText}`;
 
 // ─── LLM Router ───────────────────────────────────────────────────
 async function callLLM(settings: AppSettings, prompt: string, jsonMode = false): Promise<string> {
-  const { aiProvider, apiKey } = settings;
+  const { aiProvider, apiKey, ollamaUrl, ollamaModel } = settings;
+  
+  if (aiProvider === 'ollama') {
+    return callOllama(
+      ollamaUrl || 'http://localhost:11434',
+      ollamaModel || 'llama3',
+      prompt,
+      jsonMode
+    );
+  }
+
   if (!apiKey) throw new Error('No API key configured.');
 
   switch (aiProvider) {
     case 'openai':   return callOpenAI(apiKey, prompt, jsonMode);
     case 'anthropic': return callAnthropic(apiKey, prompt);
     case 'gemini':   return callGemini(apiKey, prompt, jsonMode);
+    case 'groq':     return callGroq(apiKey, prompt, jsonMode);
     default:         throw new Error(`Unknown provider: ${aiProvider}`);
   }
 }
@@ -175,6 +188,39 @@ async function callGemini(apiKey: string, prompt: string, jsonMode: boolean): Pr
   if (!res.ok) throw new Error(`Gemini error ${res.status}: ${await res.text()}`);
   const data = await res.json();
   return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+}
+
+async function callGroq(apiKey: string, prompt: string, jsonMode: boolean): Promise<string> {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: 'llama-3.1-70b-versatile',
+      messages: [{ role: 'user', content: prompt }],
+      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      temperature: 0.3,
+    }),
+  });
+  if (!res.ok) throw new Error(`Groq error ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+async function callOllama(url: string, model: string, prompt: string, jsonMode: boolean): Promise<string> {
+  const endpoint = `${url.replace(/\/$/, '')}/v1/chat/completions`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: model,
+      messages: [{ role: 'user', content: prompt }],
+      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      temperature: 0.3,
+    }),
+  });
+  if (!res.ok) throw new Error(`Ollama error ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  return data.choices[0].message.content;
 }
 
 // ─── Prompt Builders ──────────────────────────────────────────────

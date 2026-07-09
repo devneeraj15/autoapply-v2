@@ -16,6 +16,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   targetCurrency: 'USD',
   autoScrapeJD: true,
   showHumanFallback: true,
+  ollamaUrl: 'http://localhost:11434',
+  ollamaModel: 'llama3',
 };
 
 // ─── Generic Helpers ──────────────────────────────────────────────

@@ -6,6 +6,8 @@ const PROVIDERS: { value: AIProvider; label: string; models: string }[] = [
   { value: 'openai',    label: 'OpenAI',    models: 'gpt-4o-mini' },
   { value: 'anthropic', label: 'Anthropic', models: 'claude-3-haiku' },
   { value: 'gemini',    label: 'Gemini',    models: 'gemini-2.0-flash' },
+  { value: 'groq',      label: 'Groq',      models: 'llama-3.1-70b' },
+  { value: 'ollama',    label: 'Ollama',    models: 'Local Models' },
 ];
 
 const CURRENCIES: Currency[] = ['USD', 'INR', 'EUR', 'GBP'];
@@ -15,6 +17,7 @@ export default function Settings() {
   const [form, setForm] = useState<AppSettings>(settings ?? {
     aiProvider: 'openai', apiKey: '', targetJobTitles: [], targetLocations: [],
     targetSalary: null, targetCurrency: 'USD', autoScrapeJD: true, showHumanFallback: true,
+    ollamaUrl: 'http://localhost:11434', ollamaModel: 'llama3',
   });
   const [saved, setSaved] = useState(false);
   const [showKey, setShowKey] = useState(false);
@@ -45,44 +48,69 @@ export default function Settings() {
 
       {/* AI Provider */}
       <section className="glass-card p-6 flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-white">🤖 AI Provider (BYOK)</h2>
+        <h2 className="text-base font-semibold text-white">🤖 AI Provider</h2>
 
-        <div className="flex gap-2">
+        <div className="grid grid-cols-5 gap-2">
           {PROVIDERS.map((p) => (
             <button
               key={p.value}
               onClick={() => setForm((f) => ({ ...f, aiProvider: p.value }))}
-              className={`flex-1 py-2.5 px-3 rounded-xl border text-sm font-medium transition-all ${
+              className={`py-2.5 px-2 rounded-xl border text-sm font-medium transition-all flex flex-col items-center justify-center text-center ${
                 form.aiProvider === p.value
                   ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
                   : 'border-white/10 text-slate-400 hover:border-white/20'
               }`}
             >
-              <div className="font-semibold">{p.label}</div>
-              <div className="text-xs opacity-60">{p.models}</div>
+              <div className="font-semibold text-xs">{p.label}</div>
+              <div className="text-[10px] opacity-60 truncate max-w-full">{p.models}</div>
             </button>
           ))}
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs text-slate-400 font-medium">API Key</label>
-          <div className="relative">
-            <input
-              type={showKey ? 'text' : 'password'}
-              className="input-field pr-12"
-              placeholder={`Enter your ${PROVIDERS.find(p => p.value === form.aiProvider)?.label} API key…`}
-              value={form.apiKey}
-              onChange={(e) => setForm((f) => ({ ...f, apiKey: e.target.value }))}
-            />
-            <button
-              onClick={() => setShowKey(!showKey)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs"
-            >
-              {showKey ? '🙈' : '👁️'}
-            </button>
+        {form.aiProvider !== 'ollama' ? (
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs text-slate-400 font-medium">API Key</label>
+            <div className="relative">
+              <input
+                type={showKey ? 'text' : 'password'}
+                className="input-field pr-12"
+                placeholder={`Enter your ${PROVIDERS.find(p => p.value === form.aiProvider)?.label} API key…`}
+                value={form.apiKey}
+                onChange={(e) => setForm((f) => ({ ...f, apiKey: e.target.value }))}
+              />
+              <button
+                onClick={() => setShowKey(!showKey)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs"
+              >
+                {showKey ? '🙈' : '👁️'}
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">Stored locally in your browser — never sent to any server except the selected AI provider.</p>
           </div>
-          <p className="text-xs text-slate-500">Stored locally in your browser — never sent to any server except the selected AI provider.</p>
-        </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs text-slate-400 font-medium">Ollama URL</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="http://localhost:11434"
+                value={form.ollamaUrl ?? 'http://localhost:11434'}
+                onChange={(e) => setForm((f) => ({ ...f, ollamaUrl: e.target.value }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs text-slate-400 font-medium">Local Model Name</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="llama3"
+                value={form.ollamaModel ?? 'llama3'}
+                onChange={(e) => setForm((f) => ({ ...f, ollamaModel: e.target.value }))}
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Target Preferences */}
