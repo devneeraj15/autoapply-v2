@@ -76,13 +76,39 @@ export interface ScrapedJD {
   company: string;
   location: string;
   url: string;
+  hiringManager?: HiringManagerInfo;
+}
+
+export interface HiringManagerInfo {
+  name: string;
+  title: string;
+  profileUrl: string;
+  draftEmail?: string;
+}
+
+// ─── LinkedIn / Tailored Resume ──────────────────────────────────
+export interface LinkedInProfile {
+  summary: string;
+  skills: string[];
+  experience: Experience[];
+  education: Education[];
+}
+
+export interface TailoredResume {
+  jobId: string;
+  jobTitle: string;
+  company: string;
+  summary: string;
+  experience: Experience[];
+  skills: string[];
 }
 
 // ─── AI Outputs ───────────────────────────────────────────────────
 export interface AIGeneratedContent {
   coverLetter: string;
   tailoredResumeSummary: string;
-  formAnswers: Record<string, string>; // fieldLabel → answer
+  formAnswers: Record<string, string>;
+  tailoredResume?: TailoredResume;
 }
 
 export interface FormField {

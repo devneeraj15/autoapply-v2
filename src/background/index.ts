@@ -1,4 +1,4 @@
-import type { UserProfile, AppSettings, ScrapedJD, FormField } from '../shared/types';
+import type { UserProfile, AppSettings, ScrapedJD, FormField, HiringManagerInfo } from '../shared/types';
 import type { BgResponse } from '../shared/messages';
 import { getProfile, getSettings } from '../shared/storage';
 
@@ -78,6 +78,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       case 'PARSE_RESUME': {
         const { resumeText } = message.payload as { resumeText: string };
         return await handleParseResume(resumeText);
+      }
+
+      case 'MERGE_LINKEDIN_PROFILE': {
+        const { linkedInText, currentProfile } = message.payload as { linkedInText: string; currentProfile: UserProfile };
+        return await handleMergeLinkedIn(linkedInText, currentProfile);
+      }
+
+      case 'DRAFT_OUTREACH': {
+        const { manager, profile, jd } = message.payload as { manager: HiringManagerInfo; profile: UserProfile; jd: ScrapedJD };
+        return await handleDraftOutreach(manager, profile, jd);
+      }
+
+      case 'CUSTOMIZE_RESUME': {
+        const { profile, jd } = message.payload as { profile: UserProfile; jd: ScrapedJD };
+        return await handleCustomizeResume(profile, jd);
       }
 
       default:
@@ -278,6 +293,105 @@ function cleanJSON(text: string): string {
     cleaned = cleaned.slice(start, end + 1);
   }
   return cleaned;
+}
+
+// ─── Phase 3 Support Functions ────────────────────────────────────
+async function handleMergeLinkedIn(linkedInText: string, currentProfile: UserProfile): Promise<BgResponse> {
+  const settings = await getSettings();
+  const prompt = `You are a resume data auditor. Compare the LinkedIn profile text below with the user's current resume profile. Identify any new jobs, experiences, achievements, skills, or projects that are in the LinkedIn text but missing/incomplete in the current profile.
+
+Return ONLY a valid JSON object suggesting additions and modifications to merge:
+{
+  "summary": "Updated summary merging both if appropriate",
+  "skills": ["added_skill1", "added_skill2"],
+  "experience": [{"company":"","title":"","startDate":"YYYY-MM","endDate":"YYYY-MM or null","description":"Bullet points containing accomplishments"}],
+  "education": [{"institution":"","degree":"","field":"","startYear":0,"endYear":0}]
+}
+
+CURRENT PROFILE:
+${JSON.stringify(currentProfile)}
+
+LINKEDIN PROFILE TEXT:
+${linkedInText}`;
+
+  const text = await callLLM(settings, prompt, true);
+  try {
+    const cleaned = cleanJSON(text);
+    const parsed = JSON.parse(cleaned);
+    return { success: true, data: parsed };
+  } catch (e: any) {
+    return { success: false, error: 'Failed to merge profiles. AI returned: ' + text.slice(0, 300) };
+  }
+}
+
+async function handleDraftOutreach(manager: HiringManagerInfo, profile: UserProfile, jd: ScrapedJD): Promise<BgResponse> {
+  const settings = await getSettings();
+  const prompt = `You are a senior professional networking coach. Draft a highly personalized, compelling cold outreach email to a hiring manager/recruiter about a specific job posting.
+
+Hiring Manager: ${manager.name} (${manager.title})
+Company: ${jd.company}
+Role: ${jd.jobTitle}
+
+Candidate: ${profile.firstName} ${profile.lastName}
+Relevant Experience: ${profile.experience.map(e => `${e.title} at ${e.company}`).join('; ')}
+Relevant Skills: ${profile.skills.join(', ')}
+
+Job Description:
+${jd.jd.slice(0, 2000)}
+
+Requirements:
+1. Keep it short (max 150 words).
+2. Customize it to show exactly why the candidate is a strong fit for this specific JD.
+3. Include a call to action (e.g. asking for a 10-minute chat or stating application submission).
+4. Write in a warm, professional, authentic tone (no AI buzzwords).
+
+Return the email draft as plain text.`;
+
+  try {
+    const text = await callLLM(settings, prompt, false);
+    return { success: true, data: { draftEmail: text } };
+  } catch (e: any) {
+    return { success: false, error: e.message };
+  }
+}
+
+async function handleCustomizeResume(profile: UserProfile, jd: ScrapedJD): Promise<BgResponse> {
+  const settings = await getSettings();
+  const prompt = `You are an expert resume writer. Customize the user's resume summary and experience bullet points to match the target job description. Focus on highlighting achievements, tools, and technical keywords mentioned in the JD.
+
+Return ONLY a valid JSON object matching the TailoredResume structure:
+{
+  "jobId": "${Date.now().toString()}",
+  "jobTitle": "${jd.jobTitle}",
+  "company": "${jd.company}",
+  "summary": "Tailored 2-3 sentence resume summary",
+  "experience": [
+    {
+      "id": "match existing experience ID exactly",
+      "company": "company name",
+      "title": "title",
+      "startDate": "YYYY-MM",
+      "endDate": "YYYY-MM or null",
+      "description": "Tailored accomplishments matching keywords, newline-separated bullet points"
+    }
+  ],
+  "skills": ["tailored", "skills", "list"]
+}
+
+BASE PROFILE:
+${JSON.stringify(profile)}
+
+JOB DESCRIPTION:
+${jd.jd.slice(0, 3000)}`;
+
+  const text = await callLLM(settings, prompt, true);
+  try {
+    const cleaned = cleanJSON(text);
+    const parsed = JSON.parse(cleaned);
+    return { success: true, data: parsed };
+  } catch (e: any) {
+    return { success: false, error: 'Failed to customize resume. AI returned: ' + text.slice(0, 300) };
+  }
 }
 
 // ─── Prompt Builders ──────────────────────────────────────────────

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { useAppStore } from '../shared/store';
 import Home from './pages/Home';
 import Tracker from './pages/Tracker';
+import Outreach from './pages/Outreach';
 
-type Tab = 'apply' | 'tracker';
+type Tab = 'apply' | 'outreach' | 'tracker';
 
 export default function PopupApp() {
   const { loadAll, isLoading } = useAppStore();
@@ -39,17 +40,17 @@ export default function PopupApp() {
 
       {/* Tabs */}
       <div className="flex border-b border-white/8 px-4">
-        {(['apply', 'tracker'] as Tab[]).map((tab) => (
+        {(['apply', 'outreach', 'tracker'] as Tab[]).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`py-2.5 px-4 text-xs font-semibold capitalize transition-colors border-b-2 -mb-px ${
+            className={`py-2.5 px-3 text-xs font-semibold capitalize transition-colors border-b-2 -mb-px ${
               activeTab === tab
                 ? 'border-indigo-500 text-indigo-400'
                 : 'border-transparent text-slate-500 hover:text-slate-300'
             }`}
           >
-            {tab === 'apply' ? '🚀 Apply Now' : '📋 Tracker'}
+            {tab === 'apply' ? '🚀 Apply Now' : tab === 'outreach' ? '✉️ Outreach' : '📋 Tracker'}
           </button>
         ))}
       </div>
@@ -57,6 +58,7 @@ export default function PopupApp() {
       {/* Content */}
       <div className="flex-1 overflow-auto">
         {activeTab === 'apply' && <Home />}
+        {activeTab === 'outreach' && <Outreach />}
         {activeTab === 'tracker' && <Tracker />}
       </div>
     </div>

@@ -1,4 +1,4 @@
-import type { UserProfile, AppSettings, FormField, ScrapedJD } from './types';
+import type { UserProfile, AppSettings, FormField, ScrapedJD, HiringManagerInfo } from './types';
 
 // ─── Content Script → Background ─────────────────────────────────
 export type ContentToBackground =
@@ -17,6 +17,9 @@ export type PopupToBackground =
   | { type: 'GENERATE_CONTENT'; payload: { profile: UserProfile; jd: ScrapedJD } }
   | { type: 'FILL_FORM'; payload: { fields: FormField[]; profile: UserProfile; jd: string } }
   | { type: 'PARSE_RESUME'; payload: { resumeText: string } }
+  | { type: 'MERGE_LINKEDIN_PROFILE'; payload: { linkedInText: string; currentProfile: UserProfile } }
+  | { type: 'DRAFT_OUTREACH'; payload: { manager: HiringManagerInfo; profile: UserProfile; jd: ScrapedJD } }
+  | { type: 'CUSTOMIZE_RESUME'; payload: { profile: UserProfile; jd: ScrapedJD } }
   | { type: 'CHECK_PROFILE' };
 
 // ─── Unified Message Type ─────────────────────────────────────────

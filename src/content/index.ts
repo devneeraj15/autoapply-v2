@@ -26,6 +26,7 @@ function scrapeJD(): ScrapedJD {
   let jobTitle = '';
   let company = '';
   let location = '';
+  let hiringManager: any = undefined;
 
   // LinkedIn
   if (url.includes('linkedin.com/jobs')) {
@@ -33,6 +34,17 @@ function scrapeJD(): ScrapedJD {
     company = document.querySelector('.job-details-jobs-unified-top-card__company-name')?.textContent?.trim() ?? '';
     location = document.querySelector('.job-details-jobs-unified-top-card__bullet')?.textContent?.trim() ?? '';
     jd = document.querySelector('.jobs-description__content')?.textContent?.trim() ?? '';
+
+    const nameEl = document.querySelector('.jobs-poster__name, .jobs-job-poster__name, [class*="hiring-team"] [class*="name"]');
+    const titleEl = document.querySelector('.jobs-poster__headline, .jobs-job-poster__headline, [class*="hiring-team"] [class*="headline"]');
+    const linkEl = document.querySelector('.jobs-poster a, .jobs-job-poster a, [class*="hiring-team"] a') as HTMLAnchorElement | null;
+    if (nameEl) {
+      hiringManager = {
+        name: nameEl.textContent?.trim() ?? '',
+        title: titleEl?.textContent?.trim() ?? 'Hiring Manager',
+        profileUrl: linkEl?.href ?? '',
+      };
+    }
   }
   // Indeed
   else if (url.includes('indeed.com')) {
@@ -59,7 +71,7 @@ function scrapeJD(): ScrapedJD {
     jd = candidates.sort((a, b) => b.textContent!.length - a.textContent!.length)[0]?.textContent?.trim() ?? document.body.innerText.slice(0, 5000);
   }
 
-  return { jd, jobTitle, company, location, url };
+  return { jd, jobTitle, company, location, url, hiringManager };
 }
 
 // ─── Field Scanner ────────────────────────────────────────────────
