@@ -9,8 +9,8 @@ export default function ResumeBuilder() {
   const [selectedTailoredIdx, setSelectedTailoredIdx] = useState<number>(-1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [customMsg, setCustomMsg] = useState('Tailoring bullet points…');
 
-  // Scraped JD state (for customization)
   const [customJD, setCustomJD] = useState<ScrapedJD>({
     jd: '',
     jobTitle: 'Frontend Engineer',
@@ -18,6 +18,14 @@ export default function ResumeBuilder() {
     location: 'Remote, US',
     url: '',
   });
+
+  const LOADING_MSGS = [
+    'Massaging experience verbs to satisfy the ATS algorithm…',
+    'Adding statistically insignificant yet highly persuasive numbers…',
+    'Rephrasing "fixed bugs" to "architected comprehensive runtime resolution frameworks"…',
+    'Aligning your professional achievements with the company\'s core synergy…',
+    'Almost ready... polishing the font spacing for optimum readability…'
+  ];
 
   // Load tailored resumes from storage on mount
   useEffect(() => {
@@ -37,6 +45,13 @@ export default function ResumeBuilder() {
     }
     setLoading(true);
     setError(null);
+    setCustomMsg(LOADING_MSGS[0]);
+    let idx = 0;
+    const interval = setInterval(() => {
+      idx = (idx + 1) % LOADING_MSGS.length;
+      setCustomMsg(LOADING_MSGS[idx]);
+    }, 2500);
+
     try {
       const res = await chrome.runtime.sendMessage({
         type: 'CUSTOMIZE_RESUME',
@@ -53,6 +68,7 @@ export default function ResumeBuilder() {
     } catch (e: any) {
       setError(e.message || String(e));
     } finally {
+      clearInterval(interval);
       setLoading(false);
     }
   }

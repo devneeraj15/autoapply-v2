@@ -24,9 +24,9 @@ export default function TrackerPage() {
 
       {trackedJobs.length === 0 ? (
         <div className="glass-card p-12 flex flex-col items-center gap-4 text-center">
-          <div className="text-5xl">📭</div>
-          <p className="text-base font-semibold text-white">No applications tracked yet</p>
-          <p className="text-sm text-slate-500">Click "Save to Tracker" in the extension popup after generating an application.</p>
+          <div className="text-5xl">🦗</div>
+          <p className="text-base font-semibold text-white">Your job hunt funnel is incredibly quiet...</p>
+          <p className="text-sm text-slate-500">Go to a job board (LinkedIn, Indeed, etc.) and hit "Apply Now" to save your first application here. Let's make this table populated!</p>
         </div>
       ) : (
         <div className="glass-card overflow-hidden">

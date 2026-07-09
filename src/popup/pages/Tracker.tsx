@@ -9,9 +9,9 @@ export default function Tracker() {
   if (trackedJobs.length === 0) {
     return (
       <div className="p-6 flex flex-col items-center gap-3 text-center">
-        <div className="text-4xl">📭</div>
-        <p className="text-sm font-semibold text-white">No applications tracked yet</p>
-        <p className="text-xs text-slate-500">Use "Apply Now" to generate and save applications.</p>
+        <div className="text-4xl">🦗</div>
+        <p className="text-sm font-semibold text-white">Crickets... complete silence</p>
+        <p className="text-xs text-slate-500">Your job tracker is cleaner than your inbox. Go find some job listings and click "Apply Now" to feed the ATS machine!</p>
       </div>
     );
   }
