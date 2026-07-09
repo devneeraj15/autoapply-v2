@@ -8,6 +8,44 @@ const MODEL_MAP = {
   gemini: 'gemini-2.0-flash',
 };
 
+// ─── Setup DNR Rules for Ollama CORS Bypass ───────────────────────
+function setupOllamaRules() {
+  chrome.declarativeNetRequest.updateSessionRules({
+    removeRuleIds: [1, 2],
+    addRules: [
+      {
+        id: 1,
+        priority: 1,
+        action: {
+          type: 'modifyHeaders' as chrome.declarativeNetRequest.RuleActionType,
+          requestHeaders: [
+            { header: 'origin', operation: 'remove' as chrome.declarativeNetRequest.HeaderOperation }
+          ]
+        },
+        condition: {
+          urlFilter: 'http://localhost:11434/*',
+          resourceTypes: ['xmlhttprequest' as chrome.declarativeNetRequest.ResourceType]
+        }
+      },
+      {
+        id: 2,
+        priority: 1,
+        action: {
+          type: 'modifyHeaders' as chrome.declarativeNetRequest.RuleActionType,
+          requestHeaders: [
+            { header: 'origin', operation: 'remove' as chrome.declarativeNetRequest.HeaderOperation }
+          ]
+        },
+        condition: {
+          urlFilter: 'http://127.0.0.1:11434/*',
+          resourceTypes: ['xmlhttprequest' as chrome.declarativeNetRequest.ResourceType]
+        }
+      }
+    ]
+  });
+}
+setupOllamaRules();
+
 // ─── Message Router ───────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   const handle = async () => {

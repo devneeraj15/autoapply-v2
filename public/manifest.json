@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "AutoApply – AI Job Application Assistant",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "AI-powered job application filler. BYOK, multi-provider, with Resume Parser, Cover Letter generator, and Job Tracker.",
   "permissions": [
     "activeTab",
     "storage",
     "unlimitedStorage",
     "scripting",
-    "tabs"
+    "tabs",
+    "declarativeNetRequest"
   ],
   "host_permissions": [
     "https://api.openai.com/*",
