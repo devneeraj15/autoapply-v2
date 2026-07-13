@@ -1,4 +1,4 @@
-import type { UserProfile, AppSettings, ScrapedJD, FormField, HiringManagerInfo } from '../shared/types';
+import type { UserProfile, AppSettings, ScrapedJD, FormField, HiringManagerInfo, OutreachAnalysis } from '../shared/types';
 import type { BgResponse } from '../shared/messages';
 import { getProfile, getSettings } from '../shared/storage';
 
@@ -88,6 +88,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       case 'DRAFT_OUTREACH': {
         const { manager, profile, jd } = message.payload as { manager: HiringManagerInfo; profile: UserProfile; jd: ScrapedJD };
         return await handleDraftOutreach(manager, profile, jd);
+      }
+
+      case 'GENERATE_OUTREACH_ANALYSIS': {
+        const { manager, profile, jd } = message.payload as { manager: HiringManagerInfo; profile: UserProfile; jd: ScrapedJD };
+        return await handleGenerateOutreachAnalysis(manager, profile, jd);
       }
 
       case 'CUSTOMIZE_RESUME': {
@@ -352,6 +357,47 @@ Return the email draft as plain text.`;
     return { success: true, data: { draftEmail: text } };
   } catch (e: any) {
     return { success: false, error: e.message };
+  }
+}
+
+async function handleGenerateOutreachAnalysis(
+  manager: HiringManagerInfo, profile: UserProfile, jd: ScrapedJD
+): Promise<BgResponse> {
+  const settings = await getSettings();
+  const prompt = `You are a Senior Staff Product Engineer and critical Designer. Cross-analyze the candidate's resume/profile details below against the target job posting to find the highest-impact intersections.
+Also, compile a concise, constructive, and wittily critical "Product/Engineering Analysis" proposing how the company could improve their current product, user experience, or architecture.
+
+Company: ${jd.company}
+Role: ${jd.jobTitle}
+Hiring Manager: ${manager.name} (${manager.title})
+
+Candidate Resume Profile:
+- Summary: ${profile.summary}
+- Skills: ${profile.skills.join(', ')}
+- Experience: ${profile.experience.map(e => `${e.title} at ${e.company} (${e.description})`).join('; ')}
+
+Job Description:
+${jd.jd.slice(0, 3000)}
+
+Return ONLY a valid JSON object matching this schema:
+{
+  "pitch": "A 2-3 sentence personalized pitch linking candidate experience to the company's domain, written in a warm, professional, witty tone.",
+  "critique": "A sharp, intelligent, and constructively critical observation of a product/engineering choice the company makes today (e.g. Stripe checkout conversion, Airbnb room categorization UX, etc.) and why it's suboptimal.",
+  "recommendations": [
+    "A wittily phrased engineering/design recommendation to resolve the critique.",
+    "Another recommendation pointing out a technical/product opportunity."
+  ],
+  "combinedEmail": "The full outreach email ready to be copied. It must combine the personalized pitch, the critique, and the recommendations in a cohesive, highly professional, yet witty cold email layout (max 200 words). Make it sound incredibly premium and authentic, avoiding AI jargon."
+}
+`;
+
+  const text = await callLLM(settings, prompt, true);
+  try {
+    const cleaned = cleanJSON(text);
+    const parsed = JSON.parse(cleaned);
+    return { success: true, data: parsed };
+  } catch (e: any) {
+    return { success: false, error: 'Failed to generate value critique pitch. AI returned: ' + text.slice(0, 300) };
   }
 }
 

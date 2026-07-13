@@ -120,3 +120,10 @@ export interface FormField {
   required: boolean;
   options?: Array<{ value: string; text: string }>;
 }
+
+export interface OutreachAnalysis {
+  pitch: string;
+  critique: string;
+  recommendations: string[];
+  combinedEmail: string;
+}

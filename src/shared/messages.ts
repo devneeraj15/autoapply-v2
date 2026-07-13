@@ -19,6 +19,7 @@ export type PopupToBackground =
   | { type: 'PARSE_RESUME'; payload: { resumeText: string } }
   | { type: 'MERGE_LINKEDIN_PROFILE'; payload: { linkedInText: string; currentProfile: UserProfile } }
   | { type: 'DRAFT_OUTREACH'; payload: { manager: HiringManagerInfo; profile: UserProfile; jd: ScrapedJD } }
+  | { type: 'GENERATE_OUTREACH_ANALYSIS'; payload: { manager: HiringManagerInfo; profile: UserProfile; jd: ScrapedJD } }
   | { type: 'CUSTOMIZE_RESUME'; payload: { profile: UserProfile; jd: ScrapedJD } }
   | { type: 'CHECK_PROFILE' };
 
