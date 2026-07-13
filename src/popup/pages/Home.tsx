@@ -100,7 +100,7 @@ export default function Home() {
   }
 
   const hasProfile = !!profile?.firstName;
-  const hasKey = !!settings?.apiKey;
+  const hasKey = settings?.aiProvider === 'ollama' ? true : !!settings?.apiKey;
   const hasJD = !!currentJD?.jd;
 
   return (

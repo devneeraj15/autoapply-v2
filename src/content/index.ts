@@ -30,18 +30,43 @@ function scrapeJD(): ScrapedJD {
 
   // LinkedIn
   if (url.includes('linkedin.com/jobs')) {
-    jobTitle = document.querySelector('.job-details-jobs-unified-top-card__job-title')?.textContent?.trim() ?? document.title;
-    company = document.querySelector('.job-details-jobs-unified-top-card__company-name')?.textContent?.trim() ?? '';
-    location = document.querySelector('.job-details-jobs-unified-top-card__bullet')?.textContent?.trim() ?? '';
-    jd = document.querySelector('.jobs-description__content')?.textContent?.trim() ?? '';
+    const titleEl = document.querySelector(
+      '.job-details-jobs-unified-top-card__job-title, .jobs-unified-top-card__job-title, .jobs-details-panel h2, h2.t-24, h1.t-24, [class*="job-title"]'
+    );
+    jobTitle = titleEl?.textContent?.trim() ?? document.title;
+
+    const companyEl = document.querySelector(
+      '.job-details-jobs-unified-top-card__company-name, .jobs-unified-top-card__company-name, [class*="company-name"], [class*="company-link"]'
+    );
+    company = companyEl?.textContent?.trim() ?? '';
+
+    const locEl = document.querySelector(
+      '.job-details-jobs-unified-top-card__bullet, .jobs-unified-top-card__bullet, .jobs-unified-top-card__bullet-point, [class*="bullet-point"]'
+    );
+    location = locEl?.textContent?.trim() ?? '';
+
+    const descEl = document.querySelector(
+      '#job-details, .jobs-description__content, .jobs-description-content, .jobs-box__html-content, [class*="job-description"]'
+    );
+    jd = descEl?.textContent?.trim() ?? '';
+
+    // Cascading fallback to ensure JD is never empty
+    if (!jd) {
+      const fallbackDescEl = document.querySelector('article, main, [class*="job-details"], [class*="job-description"], [id*="job-details"]');
+      jd = fallbackDescEl?.textContent?.trim() ?? '';
+    }
+    if (!jd) {
+      const candidates = Array.from(document.querySelectorAll('article, main, [class*="job-desc"], [class*="description"], [id*="description"]'));
+      jd = candidates.sort((a, b) => b.textContent!.length - a.textContent!.length)[0]?.textContent?.trim() ?? '';
+    }
 
     const nameEl = document.querySelector('.jobs-poster__name, .jobs-job-poster__name, [class*="hiring-team"] [class*="name"]');
-    const titleEl = document.querySelector('.jobs-poster__headline, .jobs-job-poster__headline, [class*="hiring-team"] [class*="headline"]');
+    const titleHeadlineEl = document.querySelector('.jobs-poster__headline, .jobs-job-poster__headline, [class*="hiring-team"] [class*="headline"]');
     const linkEl = document.querySelector('.jobs-poster a, .jobs-job-poster a, [class*="hiring-team"] a') as HTMLAnchorElement | null;
     if (nameEl) {
       hiringManager = {
         name: nameEl.textContent?.trim() ?? '',
-        title: titleEl?.textContent?.trim() ?? 'Hiring Manager',
+        title: titleHeadlineEl?.textContent?.trim() ?? 'Hiring Manager',
         profileUrl: linkEl?.href ?? '',
       };
     }
