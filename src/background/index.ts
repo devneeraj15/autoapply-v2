@@ -100,6 +100,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return await handleCustomizeResume(profile, jd);
       }
 
+      case 'GET_LINKEDIN_COOKIE': {
+        return await handleGetLinkedInCookie();
+      }
+
       default:
         return { success: false, error: `Unknown message type: ${message.type}` };
     }
@@ -509,4 +513,18 @@ ${jd.slice(0, 2000)}
 
 ## Form Fields
 ${fieldsText}`;
+}
+
+async function handleGetLinkedInCookie(): Promise<BgResponse> {
+  return new Promise((resolve) => {
+    chrome.cookies.get({ url: 'https://www.linkedin.com', name: 'li_at' }, (cookie) => {
+      if (chrome.runtime.lastError) {
+        resolve({ success: false, error: chrome.runtime.lastError.message });
+      } else if (cookie) {
+        resolve({ success: true, data: { cookieValue: cookie.value } });
+      } else {
+        resolve({ success: false, error: 'LinkedIn session cookie (li_at) not found. Please log in to LinkedIn first in this browser.' });
+      }
+    });
+  });
 }

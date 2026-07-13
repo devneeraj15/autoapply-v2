@@ -23,6 +23,25 @@ export default function Settings() {
   const [showKey, setShowKey] = useState(false);
   const [titleInput, setTitleInput] = useState('');
   const [locInput, setLocInput] = useState('');
+  const [cookieVal, setCookieVal] = useState('');
+  const [fetchingCookie, setFetchingCookie] = useState(false);
+  const [cookieError, setCookieError] = useState('');
+  const [cookieCopied, setCookieCopied] = useState(false);
+
+  async function fetchCookie() {
+    setFetchingCookie(true);
+    setCookieError('');
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'GET_LINKEDIN_COOKIE' });
+      if (!res.success) throw new Error(res.error);
+      setCookieVal(res.data.cookieValue);
+    } catch (e: any) {
+      setCookieError(e.message || String(e));
+      setCookieVal('');
+    } finally {
+      setFetchingCookie(false);
+    }
+  }
 
   async function handleSave() {
     await updateSettings(form);
@@ -205,6 +224,49 @@ export default function Settings() {
             <span className="text-sm text-slate-300">{label}</span>
           </label>
         ))}
+      </section>
+
+      {/* Developer Utilities */}
+      <section className="glass-card p-6 flex flex-col gap-4">
+        <h2 className="text-base font-semibold text-white">🔗 LinkedIn Developer Utilities</h2>
+        <p className="text-xs text-slate-400">
+          Extract session cookies/tokens from your active LinkedIn login session for custom scraping or external automation scripts.
+        </p>
+
+        <div className="flex flex-col gap-2.5">
+          <label className="text-xs text-slate-400 font-medium">LinkedIn Session Cookie (li_at)</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              readOnly
+              className="input-field flex-1 font-mono text-[11px] bg-slate-900 border-white/5 text-slate-300"
+              placeholder="Click fetch to read session token..."
+              value={cookieVal}
+            />
+            <button
+              onClick={fetchCookie}
+              disabled={fetchingCookie}
+              className="btn-secondary text-xs px-4 flex items-center justify-center min-w-24"
+            >
+              {fetchingCookie ? 'Reading...' : 'Fetch Token'}
+            </button>
+          </div>
+          {cookieError && (
+            <p className="text-[10px] text-red-400">⚠️ {cookieError}</p>
+          )}
+          {cookieVal && (
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(cookieVal);
+                setCookieCopied(true);
+                setTimeout(() => setCookieCopied(false), 2000);
+              }}
+              className="btn-secondary text-[11px] self-start py-1 px-3"
+            >
+              {cookieCopied ? '✅ Copied!' : '📋 Copy Cookie'}
+            </button>
+          )}
+        </div>
       </section>
 
       <button onClick={handleSave} className="btn-primary self-start px-8">
