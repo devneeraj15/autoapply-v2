@@ -103,10 +103,26 @@ export default function LinkedInPage() {
       mergedProfile.skills = Array.from(new Set([...(mergedProfile.skills || []), ...(linkedInSuggestions.skills ?? [])]));
     }
     if (linkedInSuggestions.experience?.length) {
-      mergedProfile.experience = [...(linkedInSuggestions.experience ?? []), ...(mergedProfile.experience || [])];
+      const formattedExp = linkedInSuggestions.experience.map((e: any) => ({
+        id: e.id || `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        company: e.company || '',
+        title: e.title || '',
+        startDate: e.startDate || '',
+        endDate: e.endDate || null,
+        description: e.description || '',
+      }));
+      mergedProfile.experience = [...formattedExp, ...(mergedProfile.experience || [])];
     }
     if (linkedInSuggestions.education?.length) {
-      mergedProfile.education = [...(linkedInSuggestions.education ?? []), ...(mergedProfile.education || [])];
+      const formattedEdu = linkedInSuggestions.education.map((edu: any) => ({
+        id: edu.id || `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        institution: edu.institution || '',
+        degree: edu.degree || '',
+        field: edu.field || '',
+        startYear: Number(edu.startYear) || 0,
+        endYear: edu.endYear ? Number(edu.endYear) : null,
+      }));
+      mergedProfile.education = [...formattedEdu, ...(mergedProfile.education || [])];
     }
 
     await updateProfile(mergedProfile as UserProfile);

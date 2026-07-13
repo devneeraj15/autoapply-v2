@@ -268,7 +268,7 @@ export default function ResumeBuilder() {
               <div className="flex flex-col gap-3">
                 <h2 className="text-[12px] font-bold text-slate-900 tracking-wider uppercase border-b border-slate-200 pb-0.5 font-sans">Professional Experience</h2>
                 <div className="flex flex-col gap-4">
-                  {activeResume.experience.map((exp: any, i: number) => (
+                  {(activeResume.experience || []).map((exp: any, i: number) => (
                     <div key={i} className="flex flex-col gap-1">
                       <div className="flex justify-between items-baseline">
                         <span className="font-bold text-slate-900 text-[13px]">{exp.title}</span>
@@ -276,7 +276,7 @@ export default function ResumeBuilder() {
                       </div>
                       <div className="text-[11px] font-bold text-indigo-700 font-sans uppercase tracking-wide">{exp.company}</div>
                       <ul className="list-disc pl-4 text-[12px] text-slate-700 mt-1 flex flex-col gap-0.5">
-                        {exp.description.split('\n').filter(Boolean).map((bullet: string, idx: number) => (
+                        {(exp.description || '').split('\n').filter(Boolean).map((bullet: string, idx: number) => (
                           <li key={idx} className="pl-0.5">{bullet.replace(/^-\s*/, '')}</li>
                         ))}
                       </ul>
@@ -291,7 +291,7 @@ export default function ResumeBuilder() {
               <div className="flex flex-col gap-1">
                 <h2 className="text-[12px] font-bold text-slate-900 tracking-wider uppercase border-b border-slate-200 pb-0.5 font-sans">Core competencies & Skills</h2>
                 <p className="text-[12px] text-slate-700 font-sans tracking-wide">
-                  {activeResume.skills.join('  •  ')}
+                  {(activeResume.skills || []).join('  •  ')}
                 </p>
               </div>
             )}
@@ -301,7 +301,7 @@ export default function ResumeBuilder() {
               <div className="flex flex-col gap-2">
                 <h2 className="text-[12px] font-bold text-slate-900 tracking-wider uppercase border-b border-slate-200 pb-0.5 font-sans">Education</h2>
                 <div className="flex flex-col gap-2">
-                  {activeResume.education.map((edu: any, i: number) => (
+                  {(activeResume.education || []).map((edu: any, i: number) => (
                     <div key={i} className="flex justify-between items-baseline">
                       <div className="flex flex-col">
                         <span className="font-bold text-slate-900 text-[12px]">{edu.degree} in {edu.field}</span>

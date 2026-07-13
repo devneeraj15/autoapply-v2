@@ -177,7 +177,8 @@ function fillSelect(el: HTMLSelectElement, value: string) {
   const lower = value.toLowerCase();
   for (const opt of el.options) {
     if (opt.value === value || opt.textContent?.trim().toLowerCase() === lower) {
-      el.value = opt.value;
+      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+      setter ? setter.call(el, opt.value) : (el.value = opt.value);
       el.dispatchEvent(new Event('change', { bubbles: true }));
       highlight(el);
       return;
