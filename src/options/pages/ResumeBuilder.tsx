@@ -3,14 +3,21 @@ import { useAppStore } from '../../shared/store';
 import type { UserProfile, TailoredResume, ScrapedJD } from '../../shared/types';
 
 export default function ResumeBuilder() {
-  const { profile, settings } = useAppStore();
-  const [activeTab, setActiveTab] = useState<'master' | 'tailored'>('master');
-  const [tailoredResumes, setTailoredResumes] = useState<TailoredResume[]>([]);
-  const [selectedTailoredIdx, setSelectedTailoredIdx] = useState<number>(-1);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [customMsg, setCustomMsg] = useState('Tailoring bullet points…');
+  const {
+    profile,
+    settings,
+    resumeTailorStage,
+    resumeTailorMsg,
+    resumeTailorSecondsRemaining,
+    resumeTailoredResumes,
+    resumeTailorError,
+    setResumeTailor
+  } = useAppStore();
 
+  const [activeTab, setActiveTab] = useState<'master' | 'tailored'>('master');
+  const [selectedTailoredIdx, setSelectedTailoredIdx] = useState<number>(-1);
+
+  // Scraped JD state (for customization)
   const [customJD, setCustomJD] = useState<ScrapedJD>({
     jd: '',
     jobTitle: 'Frontend Engineer',
@@ -27,30 +34,31 @@ export default function ResumeBuilder() {
     'Almost ready... polishing the font spacing for optimum readability…'
   ];
 
-  // Load tailored resumes from storage on mount
-  useEffect(() => {
-    chrome.storage.local.get('tailoredResumes', (res: any) => {
-      const list = res?.tailoredResumes || [];
-      setTailoredResumes(list);
-      if (list.length > 0) {
-        setSelectedTailoredIdx(0);
-      }
-    });
-  }, []);
-
   async function handleCustomize() {
     if (!profile?.firstName) {
-      setError('Please complete your profile details first.');
+      setResumeTailor({ resumeTailorError: 'Please complete your profile details first.' });
       return;
     }
-    setLoading(true);
-    setError(null);
-    setCustomMsg(LOADING_MSGS[0]);
+    setResumeTailor({
+      resumeTailorStage: 'loading',
+      resumeTailorError: null,
+      resumeTailorMsg: LOADING_MSGS[0],
+      resumeTailorSecondsRemaining: 20
+    });
+
     let idx = 0;
-    const interval = setInterval(() => {
+    const msgInterval = setInterval(() => {
       idx = (idx + 1) % LOADING_MSGS.length;
-      setCustomMsg(LOADING_MSGS[idx]);
+      setResumeTailor({ resumeTailorMsg: LOADING_MSGS[idx] });
     }, 2500);
+
+    let secRemaining = 20;
+    const timerInterval = setInterval(() => {
+      if (secRemaining > 1) {
+        secRemaining -= 1;
+        setResumeTailor({ resumeTailorSecondsRemaining: secRemaining });
+      }
+    }, 1000);
 
     try {
       const res = await chrome.runtime.sendMessage({
@@ -60,16 +68,23 @@ export default function ResumeBuilder() {
       if (!res.success) throw new Error(res.error);
 
       const newTailored: TailoredResume = res.data;
-      const updated = [newTailored, ...tailoredResumes];
-      setTailoredResumes(updated);
+      const updated = [newTailored, ...resumeTailoredResumes];
+      
+      setResumeTailor({
+        resumeTailoredResumes: updated,
+        resumeTailorStage: 'done',
+      });
       setSelectedTailoredIdx(0);
       setActiveTab('tailored');
       await chrome.storage.local.set({ tailoredResumes: updated });
     } catch (e: any) {
-      setError(e.message || String(e));
+      setResumeTailor({
+        resumeTailorStage: 'error',
+        resumeTailorError: e.message || String(e),
+      });
     } finally {
-      clearInterval(interval);
-      setLoading(false);
+      clearInterval(msgInterval);
+      clearInterval(timerInterval);
     }
   }
 
@@ -82,7 +97,7 @@ export default function ResumeBuilder() {
   }
 
   // Active state to display
-  const activeResume = activeTab === 'master' 
+  const activeResume: any = activeTab === 'master' 
     ? {
         name: `${profile.firstName} ${profile.lastName}`,
         title: profile.experience[0]?.title ?? 'Frontend Developer',
@@ -97,18 +112,18 @@ export default function ResumeBuilder() {
         skills: profile.skills,
         education: profile.education
       }
-    : tailoredResumes[selectedTailoredIdx] ? {
+    : resumeTailoredResumes[selectedTailoredIdx] ? {
         name: `${profile.firstName} ${profile.lastName}`,
-        title: tailoredResumes[selectedTailoredIdx].jobTitle,
+        title: resumeTailoredResumes[selectedTailoredIdx].jobTitle,
         email: profile.email,
         phone: profile.phone,
         city: `${profile.city}, ${profile.country}`,
         linkedin: profile.linkedin,
         github: profile.github,
         portfolio: profile.portfolio,
-        summary: tailoredResumes[selectedTailoredIdx].summary,
-        experience: tailoredResumes[selectedTailoredIdx].experience,
-        skills: tailoredResumes[selectedTailoredIdx].skills,
+        summary: resumeTailoredResumes[selectedTailoredIdx].summary,
+        experience: resumeTailoredResumes[selectedTailoredIdx].experience,
+        skills: resumeTailoredResumes[selectedTailoredIdx].skills,
         education: profile.education
       } : null;
 
@@ -173,25 +188,28 @@ export default function ResumeBuilder() {
             </div>
             <button 
               onClick={handleCustomize}
-              disabled={loading}
+              disabled={resumeTailorStage === 'loading'}
               className="btn-primary self-start px-6 text-xs flex items-center gap-2"
             >
-              {loading ? (
+              {resumeTailorStage === 'loading' ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Generating Custom Resume…
+                  <span className="animate-pulse">{resumeTailorMsg}</span>
+                  <span className="text-[10px] text-slate-400 font-bold ml-1">
+                    (ETA: ~{resumeTailorSecondsRemaining}s)
+                  </span>
                 </>
               ) : 'Tailor Bullet Points & Summary'}
             </button>
 
-            {error && (
+            {resumeTailorError && (
               <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">
-                ❌ {error}
+                ❌ {resumeTailorError}
               </div>
             )}
 
             {/* Custom Resume List */}
-            {tailoredResumes.length > 0 && (
+            {resumeTailoredResumes.length > 0 && (
               <div className="flex flex-col gap-1.5 mt-4 border-t border-white/5 pt-4">
                 <label className="text-xs text-slate-400 font-medium">Available Custom Resume Versions</label>
                 <select 
@@ -199,7 +217,7 @@ export default function ResumeBuilder() {
                   value={selectedTailoredIdx}
                   onChange={(e) => setSelectedTailoredIdx(Number(e.target.value))}
                 >
-                  {tailoredResumes.map((r, i) => (
+                  {resumeTailoredResumes.map((r, i) => (
                     <option key={i} value={i}>{r.jobTitle} at {r.company}</option>
                   ))}
                 </select>
@@ -250,7 +268,7 @@ export default function ResumeBuilder() {
               <div className="flex flex-col gap-3">
                 <h2 className="text-[12px] font-bold text-slate-900 tracking-wider uppercase border-b border-slate-200 pb-0.5 font-sans">Professional Experience</h2>
                 <div className="flex flex-col gap-4">
-                  {activeResume.experience.map((exp, i) => (
+                  {activeResume.experience.map((exp: any, i: number) => (
                     <div key={i} className="flex flex-col gap-1">
                       <div className="flex justify-between items-baseline">
                         <span className="font-bold text-slate-900 text-[13px]">{exp.title}</span>
@@ -258,7 +276,7 @@ export default function ResumeBuilder() {
                       </div>
                       <div className="text-[11px] font-bold text-indigo-700 font-sans uppercase tracking-wide">{exp.company}</div>
                       <ul className="list-disc pl-4 text-[12px] text-slate-700 mt-1 flex flex-col gap-0.5">
-                        {exp.description.split('\n').filter(Boolean).map((bullet, idx) => (
+                        {exp.description.split('\n').filter(Boolean).map((bullet: string, idx: number) => (
                           <li key={idx} className="pl-0.5">{bullet.replace(/^-\s*/, '')}</li>
                         ))}
                       </ul>
@@ -283,7 +301,7 @@ export default function ResumeBuilder() {
               <div className="flex flex-col gap-2">
                 <h2 className="text-[12px] font-bold text-slate-900 tracking-wider uppercase border-b border-slate-200 pb-0.5 font-sans">Education</h2>
                 <div className="flex flex-col gap-2">
-                  {activeResume.education.map((edu, i) => (
+                  {activeResume.education.map((edu: any, i: number) => (
                     <div key={i} className="flex justify-between items-baseline">
                       <div className="flex flex-col">
                         <span className="font-bold text-slate-900 text-[12px]">{edu.degree} in {edu.field}</span>

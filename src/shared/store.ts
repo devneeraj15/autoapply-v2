@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { UserProfile, AppSettings, JobTrackerItem, ScrapedJD, AIGeneratedContent } from '../shared/types';
+import type { UserProfile, AppSettings, JobTrackerItem, ScrapedJD, AIGeneratedContent, TailoredResume } from '../shared/types';
 import { getProfile, getSettings, getTrackedJobs, saveProfile, saveSettings, addTrackedJob, updateTrackedJob, deleteTrackedJob } from '../shared/storage';
 
 interface AppState {
@@ -9,6 +9,19 @@ interface AppState {
   trackedJobs: JobTrackerItem[];
   currentJD: ScrapedJD | null;
   generatedContent: AIGeneratedContent | null;
+
+  // LinkedIn Audit State
+  linkedInAuditStage: 'idle' | 'parsing' | 'diff' | 'done' | 'error';
+  linkedInAuditMsg: string;
+  linkedInSuggestions: Partial<UserProfile> | null;
+  linkedInSecondsRemaining: number;
+
+  // Resume Tailor State
+  resumeTailorStage: 'idle' | 'loading' | 'done' | 'error';
+  resumeTailorMsg: string;
+  resumeTailorSecondsRemaining: number;
+  resumeTailoredResumes: TailoredResume[];
+  resumeTailorError: string | null;
 
   // UI State
   isLoading: boolean;
@@ -24,6 +37,9 @@ interface AppState {
   setCurrentJD: (jd: ScrapedJD | null) => void;
   setGeneratedContent: (content: AIGeneratedContent | null) => void;
   setError: (error: string | null) => void;
+
+  setLinkedInAudit: (updates: Partial<Pick<AppState, 'linkedInAuditStage' | 'linkedInAuditMsg' | 'linkedInSuggestions' | 'linkedInSecondsRemaining'>>) => void;
+  setResumeTailor: (updates: Partial<Pick<AppState, 'resumeTailorStage' | 'resumeTailorMsg' | 'resumeTailorSecondsRemaining' | 'resumeTailoredResumes' | 'resumeTailorError'>>) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -35,6 +51,17 @@ export const useAppStore = create<AppState>((set) => ({
   isLoading: false,
   error: null,
 
+  linkedInAuditStage: 'idle',
+  linkedInAuditMsg: '',
+  linkedInSuggestions: null,
+  linkedInSecondsRemaining: 0,
+
+  resumeTailorStage: 'idle',
+  resumeTailorMsg: '',
+  resumeTailorSecondsRemaining: 0,
+  resumeTailoredResumes: [],
+  resumeTailorError: null,
+
   loadAll: async () => {
     set({ isLoading: true });
     try {
@@ -43,7 +70,10 @@ export const useAppStore = create<AppState>((set) => ({
         getSettings(),
         getTrackedJobs(),
       ]);
-      set({ profile, settings, trackedJobs, isLoading: false });
+      // Load tailored resumes
+      const res: any = await chrome.storage.local.get('tailoredResumes');
+      const resumeTailoredResumes: TailoredResume[] = res?.tailoredResumes || [];
+      set({ profile, settings, trackedJobs, resumeTailoredResumes, isLoading: false });
     } catch (e) {
       set({ error: String(e), isLoading: false });
     }
@@ -79,4 +109,7 @@ export const useAppStore = create<AppState>((set) => ({
   setCurrentJD: (jd) => set({ currentJD: jd }),
   setGeneratedContent: (content) => set({ generatedContent: content }),
   setError: (error) => set({ error }),
+
+  setLinkedInAudit: (updates) => set((s) => ({ ...s, ...updates })),
+  setResumeTailor: (updates) => set((s) => ({ ...s, ...updates })),
 }));

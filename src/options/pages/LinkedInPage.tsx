@@ -3,11 +3,17 @@ import { useAppStore } from '../../shared/store';
 import type { UserProfile } from '../../shared/types';
 
 export default function LinkedInPage() {
-  const { profile, updateProfile } = useAppStore();
+  const {
+    profile,
+    updateProfile,
+    linkedInAuditStage,
+    linkedInAuditMsg,
+    linkedInSuggestions,
+    linkedInSecondsRemaining,
+    setLinkedInAudit
+  } = useAppStore();
+
   const [isDragging, setIsDragging] = useState(false);
-  const [stage, setStage] = useState<'idle' | 'parsing' | 'diff' | 'done' | 'error'>('idle');
-  const [stageMsg, setStageMsg] = useState('');
-  const [suggestions, setSuggestions] = useState<Partial<UserProfile> | null>(null);
 
   const FUNNY_MSGS = [
     'Downloading your profile endorsement cloud…',
@@ -15,29 +21,38 @@ export default function LinkedInPage() {
     'Analyzing connections you forgot you had…',
     'Converting corporate speak to raw accomplishments…',
   ];
-  let msgIdx = 0;
-  let msgInterval: ReturnType<typeof setInterval>;
-
-  function startFunny() {
-    setStageMsg(FUNNY_MSGS[0]);
-    msgInterval = setInterval(() => {
-      msgIdx = (msgIdx + 1) % FUNNY_MSGS.length;
-      setStageMsg(FUNNY_MSGS[msgIdx]);
-    }, 2000);
-  }
-  function stopFunny() { clearInterval(msgInterval); }
 
   async function handleFile(file: File) {
     if (!file) return;
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (ext !== 'pdf') {
-      setStage('error');
-      setStageMsg('Please upload a PDF file exported from LinkedIn.');
+      setLinkedInAudit({
+        linkedInAuditStage: 'error',
+        linkedInAuditMsg: 'Please upload a PDF file exported from LinkedIn.',
+      });
       return;
     }
 
-    setStage('parsing');
-    startFunny();
+    setLinkedInAudit({
+      linkedInAuditStage: 'parsing',
+      linkedInAuditMsg: FUNNY_MSGS[0],
+      linkedInSecondsRemaining: 15,
+      linkedInSuggestions: null,
+    });
+
+    let msgIdx = 0;
+    const msgInterval = setInterval(() => {
+      msgIdx = (msgIdx + 1) % FUNNY_MSGS.length;
+      setLinkedInAudit({ linkedInAuditMsg: FUNNY_MSGS[msgIdx] });
+    }, 2500);
+
+    let secRemaining = 15;
+    const timerInterval = setInterval(() => {
+      if (secRemaining > 1) {
+        secRemaining -= 1;
+        setLinkedInAudit({ linkedInSecondsRemaining: secRemaining });
+      }
+    }, 1000);
 
     try {
       const pdfjsLib = (window as any).pdfjsLib;
@@ -64,34 +79,41 @@ export default function LinkedInPage() {
 
       if (!res.success) throw new Error(res.error);
 
-      setSuggestions(res.data);
-      stopFunny();
-      setStage('diff');
+      setLinkedInAudit({
+        linkedInSuggestions: res.data,
+        linkedInAuditStage: 'diff',
+      });
     } catch (e: any) {
-      stopFunny();
-      setStage('error');
-      setStageMsg(e.message || String(e));
+      setLinkedInAudit({
+        linkedInAuditStage: 'error',
+        linkedInAuditMsg: e.message || String(e),
+      });
+    } finally {
+      clearInterval(msgInterval);
+      clearInterval(timerInterval);
     }
   }
 
   async function handleMerge() {
-    if (!suggestions) return;
+    if (!linkedInSuggestions) return;
     const mergedProfile = { ...profile };
 
-    if (suggestions.summary) mergedProfile.summary = suggestions.summary;
-    if (suggestions.skills?.length) {
-      mergedProfile.skills = Array.from(new Set([...(mergedProfile.skills || []), ...(suggestions.skills ?? [])]));
+    if (linkedInSuggestions.summary) mergedProfile.summary = linkedInSuggestions.summary;
+    if (linkedInSuggestions.skills?.length) {
+      mergedProfile.skills = Array.from(new Set([...(mergedProfile.skills || []), ...(linkedInSuggestions.skills ?? [])]));
     }
-    if (suggestions.experience?.length) {
-      mergedProfile.experience = [...(suggestions.experience ?? []), ...(mergedProfile.experience || [])];
+    if (linkedInSuggestions.experience?.length) {
+      mergedProfile.experience = [...(linkedInSuggestions.experience ?? []), ...(mergedProfile.experience || [])];
     }
-    if (suggestions.education?.length) {
-      mergedProfile.education = [...(suggestions.education ?? []), ...(mergedProfile.education || [])];
+    if (linkedInSuggestions.education?.length) {
+      mergedProfile.education = [...(linkedInSuggestions.education ?? []), ...(mergedProfile.education || [])];
     }
 
     await updateProfile(mergedProfile as UserProfile);
-    setStage('done');
-    setStageMsg('LinkedIn profile details successfully merged into your master profile!');
+    setLinkedInAudit({
+      linkedInAuditStage: 'done',
+      linkedInAuditMsg: 'LinkedIn profile details successfully merged into your master profile!',
+    });
   }
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -108,14 +130,14 @@ export default function LinkedInPage() {
         <p className="text-sm text-slate-400">Import your LinkedIn Profile PDF. The AI will audit your profile, finding missing accomplishments, skills, and projects to add.</p>
       </div>
 
-      {stage === 'idle' && (
+      {linkedInAuditStage === 'idle' && (
         <div className="bg-indigo-500/10 border border-indigo-500/20 p-4 rounded-xl text-xs text-indigo-300 leading-relaxed">
           💡 <strong>How to download:</strong> Go to your LinkedIn Profile page → Click the <strong>"More"</strong> button (below your headline) → Select <strong>"Save to PDF"</strong>. Drop that PDF file here.
         </div>
       )}
 
       {/* Drop Zone */}
-      {(stage === 'idle' || stage === 'parsing' || stage === 'error') && (
+      {(linkedInAuditStage === 'idle' || linkedInAuditStage === 'parsing' || linkedInAuditStage === 'error') && (
         <div
           onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
           onDragLeave={() => setIsDragging(false)}
@@ -125,11 +147,14 @@ export default function LinkedInPage() {
             isDragging ? 'border-indigo-500 bg-indigo-500/10' : 'hover:border-white/20 hover:bg-white/5'
           }`}
         >
-          <div className="text-4xl">{stage === 'parsing' ? '⚙️' : '🔗'}</div>
-          {stage === 'parsing' ? (
+          <div className="text-4xl">{linkedInAuditStage === 'parsing' ? '⚙️' : '🔗'}</div>
+          {linkedInAuditStage === 'parsing' ? (
             <>
               <div className="w-6 h-6 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-              <p className="text-sm text-indigo-300 animate-pulse text-center">{stageMsg}</p>
+              <p className="text-sm text-indigo-300 animate-pulse text-center">{linkedInAuditMsg}</p>
+              <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
+                ETA: ~{linkedInSecondsRemaining}s remaining
+              </p>
             </>
           ) : (
             <>
@@ -141,37 +166,37 @@ export default function LinkedInPage() {
         </div>
       )}
 
-      {stage === 'error' && (
+      {linkedInAuditStage === 'error' && (
         <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
-          ❌ {stageMsg}
+          ❌ {linkedInAuditMsg}
         </div>
       )}
 
-      {stage === 'done' && (
+      {linkedInAuditStage === 'done' && (
         <div className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3">
-          ✅ {stageMsg} Check the <strong>Profile</strong> tab to view your updated dashboard.
+          ✅ {linkedInAuditMsg} Check the <strong>Profile</strong> tab to view your updated dashboard.
         </div>
       )}
 
       {/* Suggested Suggestions Diff Display */}
-      {stage === 'diff' && suggestions && (
+      {linkedInAuditStage === 'diff' && linkedInSuggestions && (
         <div className="flex flex-col gap-4">
           <div className="glass-card p-6 flex flex-col gap-4">
             <h2 className="text-base font-semibold text-white">👀 Audit Review Suggestions</h2>
             <p className="text-xs text-slate-400">Review the differences the AI extracted from LinkedIn to merge into your current profile:</p>
 
-            {suggestions.summary && (
+            {linkedInSuggestions.summary && (
               <div className="flex flex-col gap-1 border-b border-white/5 pb-3">
                 <span className="text-xs font-semibold text-indigo-400">Summary Suggestion</span>
-                <p className="text-xs text-slate-300 bg-white/5 p-2.5 rounded-lg leading-relaxed">{suggestions.summary}</p>
+                <p className="text-xs text-slate-300 bg-white/5 p-2.5 rounded-lg leading-relaxed">{linkedInSuggestions.summary}</p>
               </div>
             )}
 
-            {suggestions.skills && suggestions.skills.length > 0 && (
+            {linkedInSuggestions.skills && linkedInSuggestions.skills.length > 0 && (
               <div className="flex flex-col gap-1 border-b border-white/5 pb-3">
                 <span className="text-xs font-semibold text-indigo-400">Suggested Skills to Add</span>
                 <div className="flex flex-wrap gap-1.5 mt-1">
-                  {suggestions.skills.map((s, i) => (
+                  {linkedInSuggestions.skills.map((s, i) => (
                     <span key={i} className="text-[10px] font-medium bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-500/25">
                       + {s}
                     </span>
@@ -180,11 +205,11 @@ export default function LinkedInPage() {
               </div>
             )}
 
-            {suggestions.experience && suggestions.experience.length > 0 && (
+            {linkedInSuggestions.experience && linkedInSuggestions.experience.length > 0 && (
               <div className="flex flex-col gap-2 border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold text-indigo-400">Suggested Experience Additions</span>
+                <span className="text-xs font-semibold text-indigo-400">Suggested Experience Experience Additions</span>
                 <div className="flex flex-col gap-3">
-                  {suggestions.experience.map((e, i) => (
+                  {linkedInSuggestions.experience.map((e, i) => (
                     <div key={i} className="bg-white/5 p-3 rounded-lg border border-white/5 flex flex-col gap-1">
                       <div className="flex justify-between text-xs">
                         <span className="font-semibold text-white">{e.title}</span>
@@ -203,7 +228,7 @@ export default function LinkedInPage() {
             <button onClick={handleMerge} className="btn-primary flex-1">
               Confirm & Merge Suggestions
             </button>
-            <button onClick={() => setStage('idle')} className="btn-secondary px-6">
+            <button onClick={() => setLinkedInAudit({ linkedInAuditStage: 'idle' })} className="btn-secondary px-6">
               Cancel
             </button>
           </div>
