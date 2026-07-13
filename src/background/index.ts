@@ -258,6 +258,7 @@ async function callGroq(apiKey: string, prompt: string, jsonMode: boolean): Prom
       messages: [{ role: 'user', content: prompt }],
       ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
       temperature: 0.3,
+      max_tokens: 4096,
     }),
   });
   if (!res.ok) throw new Error(`Groq error ${res.status}: ${await res.text()}`);
@@ -276,6 +277,7 @@ async function callOllama(url: string, model: string, prompt: string, jsonMode: 
         messages: [{ role: 'user', content: prompt }],
         ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
         temperature: 0.3,
+        max_tokens: 4096,
       }),
     });
     if (!res.ok) throw new Error(`Ollama error ${res.status}: ${await res.text()}`);
@@ -305,11 +307,12 @@ async function handleMergeLinkedIn(linkedInText: string, currentProfile: UserPro
   const settings = await getSettings();
   const prompt = `You are a resume data auditor. Compare the LinkedIn profile text below with the user's current resume profile. Identify any new jobs, experiences, achievements, skills, or projects that are in the LinkedIn text but missing/incomplete in the current profile.
 
+Keep descriptions very brief and tight (max 3 bullet points per job entry) to prevent output truncation.
 Return ONLY a valid JSON object suggesting additions and modifications to merge:
 {
-  "summary": "Updated summary merging both if appropriate",
+  "summary": "Updated summary merging both if appropriate (max 2-3 sentences)",
   "skills": ["added_skill1", "added_skill2"],
-  "experience": [{"company":"","title":"","startDate":"YYYY-MM","endDate":"YYYY-MM or null","description":"Bullet points containing accomplishments"}],
+  "experience": [{"company":"","title":"","startDate":"YYYY-MM","endDate":"YYYY-MM or null","description":"Bullet points containing accomplishments (concise, newline-separated)"}],
   "education": [{"institution":"","degree":"","field":"","startYear":0,"endYear":0}]
 }
 

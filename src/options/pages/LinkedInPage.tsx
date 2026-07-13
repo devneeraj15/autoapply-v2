@@ -66,7 +66,17 @@ export default function LinkedInPage() {
         const content = await pg.getTextContent();
         pages.push(content.items.map((it: any) => it.str).join(' '));
       }
-      const text = pages.join('\n\n');
+      let text = pages.join('\n\n');
+      
+      // Prune corporate noise, page footers, and redundant whitespaces
+      text = text.replace(/Page \d+ of \d+/gi, '');
+      text = text.replace(/\s+/g, ' ');
+      text = text.trim();
+      
+      // Limit text length to prevent context exhaustion in local LLMs
+      if (text.length > 12000) {
+        text = text.slice(0, 12000) + '... [TRUNCATED]';
+      }
 
       if (!text.includes('linkedin.com/in/') && !text.includes('Contact')) {
         throw new Error('This PDF does not look like a LinkedIn Profile export. Download it by clicking "More" -> "Save to PDF" on your LinkedIn profile page.');
