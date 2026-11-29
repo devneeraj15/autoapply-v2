@@ -3,52 +3,88 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AutoApply v2.2 — Universal Super Info & 1-Click ATS Auto-Fill</title>
+  <title>AutoApply for LinkedIn Premium — Universal Super Info & 1-Click ATS Auto-Fill</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-      background: #0b1020;
-      color: #f1f5f9;
+      background: #f4f2ee;
+      color: #191919;
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .premium-bar {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, #c37d16 0%, #f8c77e 50%, #c37d16 100%);
+    }
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .topbar-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .logo-tile {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: #0a66c2;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.04em;
+    }
+    .premium-pill {
+      background: linear-gradient(135deg, #f8c77e, #e7a33e);
+      color: #4a2e00;
+      border: 1px solid rgba(195, 125, 22, 0.4);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
     }
     .wrap {
       max-width: 980px;
       margin: 0 auto;
-      padding: 36px 20px 56px;
-    }
-    .badge {
-      display: inline-block;
-      background: rgba(10, 102, 194, 0.22);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #7dd3fc;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-bottom: 14px;
+      padding: 28px 20px 56px;
     }
     h1 {
-      margin: 0 0 10px;
-      font-size: clamp(24px, 4vw, 36px);
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 34px);
       font-weight: 800;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.02em;
+      color: #191919;
     }
     .sub {
-      margin: 0 0 24px;
-      color: #94a3b8;
-      font-size: 15.5px;
+      margin: 0 0 22px;
+      color: #5e6b77;
+      font-size: 15px;
       max-width: 760px;
     }
     .video-shell {
-      background: #020617;
-      border: 1px solid rgba(99, 102, 241, 0.45);
-      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
     }
     video {
       display: block;
@@ -60,56 +96,69 @@
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      margin-top: 22px;
+      margin-top: 20px;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 18px;
-      border-radius: 10px;
+      padding: 10px 20px;
+      border-radius: 999px;
       font-size: 13.5px;
       font-weight: 600;
       text-decoration: none;
-      transition: opacity 0.15s;
+      transition: background-color 0.15s;
     }
-    .btn:hover { opacity: 0.9; }
     .btn-primary {
-      background: linear-gradient(135deg, #4f46e5, #0a66c2);
+      background: #0a66c2;
       color: #fff;
     }
+    .btn-primary:hover { background: #004182; }
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #e2e8f0;
+      background: #ffffff;
+      border: 1px solid #0a66c2;
+      color: #0a66c2;
     }
+    .btn-secondary:hover { background: #ebf4fd; }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 14px;
-      margin-top: 26px;
+      margin-top: 24px;
     }
     .card {
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
       border-radius: 12px;
       padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
     .card h3 {
       margin: 0 0 6px;
       font-size: 14px;
-      color: #e2e8f0;
+      color: #0a66c2;
     }
     .card p {
       margin: 0;
       font-size: 13px;
-      color: #94a3b8;
+      color: #5e6b77;
     }
   </style>
 </head>
 <body>
+  <div class="premium-bar"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo-tile">in</div>
+        <span>AutoApply</span>
+        <span class="premium-pill">Premium Concept</span>
+      </div>
+      <span style="font-size:12.5px; color:#5e6b77; font-weight:600;">20s Live Extension Demo</span>
+    </div>
+  </header>
+
   <div class="wrap">
-    <span class="badge">LinkedIn Premium Concept · 20s Live Demo</span>
     <h1>Universal "Super Info" Auto-Fill Beyond Easy Apply</h1>
     <p class="sub">
       Import your LinkedIn profile, resume, and screening Q&amp;As once — then fill external ATS job applications
