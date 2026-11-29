@@ -1,12 +1,8 @@
 import type { UserProfile, AppSettings, ScrapedJD, FormField, HiringManagerInfo, OutreachAnalysis } from '../shared/types';
 import type { BgResponse } from '../shared/messages';
 import { getProfile, getSettings } from '../shared/storage';
+import { callLLM, cleanJSON, testApiKey, type KeyTestInput } from './llm';
 
-const MODEL_MAP = {
-  openai: 'gpt-4o-mini',
-  anthropic: 'claude-3-haiku-20240307',
-  gemini: 'gemini-2.0-flash',
-};
 
 // ─── Setup DNR Rules for Ollama CORS Bypass ───────────────────────
 function setupOllamaRules() {
@@ -71,13 +67,24 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case 'FILL_FORM': {
-        const { fields, profile, jd } = message.payload as { fields: FormField[]; profile: UserProfile; jd: string };
-        return await handleFillForm(fields, profile, jd);
+        const { fields, profile, jd, pageTitle, pageUrl } = message.payload as {
+          fields: FormField[];
+          profile: UserProfile;
+          jd: string;
+          pageTitle?: string;
+          pageUrl?: string;
+        };
+        return await handleFillForm(fields, profile, jd, pageTitle, pageUrl);
       }
 
       case 'PARSE_RESUME': {
         const { resumeText } = message.payload as { resumeText: string };
         return await handleParseResume(resumeText);
+      }
+
+      case 'PARSE_UNSTRUCTURED_INFO': {
+        const { rawText, sourceName } = message.payload as { rawText: string; sourceName: string };
+        return await handleParseUnstructuredInfo(rawText, sourceName);
       }
 
       case 'MERGE_LINKEDIN_PROFILE': {
@@ -102,6 +109,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
       case 'GET_LINKEDIN_COOKIE': {
         return await handleGetLinkedInCookie();
+      }
+
+      case 'TEST_API_KEY': {
+        // Test the unsaved form values if provided, otherwise the saved settings.
+        const input: KeyTestInput = (message.payload as KeyTestInput | undefined) ?? (await getSettings());
+        const data = await testApiKey(input);
+        return { success: true, data };
       }
 
       default:
@@ -133,10 +147,14 @@ async function handleGenerateContent(
 
 // ─── Form Auto-Fill ───────────────────────────────────────────────
 async function handleFillForm(
-  fields: FormField[], profile: UserProfile, jd: string
+  fields: FormField[],
+  profile: UserProfile,
+  jd: string,
+  pageTitle?: string,
+  pageUrl?: string
 ): Promise<BgResponse> {
   const settings = await getSettings();
-  const prompt = buildFillPrompt(fields, profile, jd, settings);
+  const prompt = buildFillPrompt(fields, profile, jd, settings, pageTitle, pageUrl);
   const text = await callLLM(settings, prompt, true);
   try {
     const cleaned = cleanJSON(text);
@@ -150,20 +168,25 @@ async function handleFillForm(
 // ─── Resume Parser ────────────────────────────────────────────────
 async function handleParseResume(resumeText: string): Promise<BgResponse> {
   const settings = await getSettings();
-  const prompt = `You are an expert resume parser. Extract ALL structured information from the resume text below.
+  const prompt = `You are an expert personal-data & resume parser. Extract ALL structured information from the document below.
 
-Return ONLY a valid JSON object with these exact fields:
+Return ONLY a valid JSON object with these fields (omit or leave empty if not present):
 {
   "firstName": "", "lastName": "", "email": "", "phone": "",
-  "city": "", "country": "", "linkedin": "", "github": "", "portfolio": "",
-  "summary": "",
+  "addressLine1": "", "city": "", "state": "", "postalCode": "", "country": "",
+  "linkedin": "", "github": "", "portfolio": "", "website": "",
+  "headline": "", "summary": "",
+  "yearsOfExperience": "", "workAuthorization": "",
   "skills": ["skill1", "skill2"],
+  "languages": ["English"],
   "experience": [{"company":"","title":"","startDate":"YYYY-MM","endDate":"YYYY-MM or null","description":""}],
-  "education": [{"institution":"","degree":"","field":"","startYear":0,"endYear":0,"gpa":""}]
+  "education": [{"institution":"","degree":"","field":"","startYear":0,"endYear":0,"gpa":""}],
+  "certifications": [{"name":"","issuer":"","date":""}],
+  "projects": [{"name":"","description":"","url":"","technologies":[]}]
 }
 
-RESUME TEXT:
-${resumeText}`;
+DOCUMENT TEXT:
+${resumeText.slice(0, 14000)}`;
 
   const text = await callLLM(settings, prompt, true);
   try {
@@ -175,136 +198,43 @@ ${resumeText}`;
   }
 }
 
-// ─── LLM Router ───────────────────────────────────────────────────
-async function callLLM(settings: AppSettings, prompt: string, jsonMode = false): Promise<string> {
-  const { aiProvider, apiKey, ollamaUrl, ollamaModel } = settings;
-  
-  if (aiProvider === 'ollama') {
-    return callOllama(
-      ollamaUrl || 'http://localhost:11434',
-      ollamaModel || 'llama3',
-      prompt,
-      jsonMode
-    );
-  }
+// ─── Unstructured Personal Info Parser ────────────────────────────
+async function handleParseUnstructuredInfo(rawText: string, sourceName: string): Promise<BgResponse> {
+  const settings = await getSettings();
+  const prompt = `You are building a unified "Super Info" personal knowledge base for a user so they never have to re-type their details on job applications or web forms.
+Extract any structured profile fields, reusable Q&A pairs, and arbitrary key-value facts from the text below (source: "${sourceName}").
 
-  if (!apiKey) throw new Error('No API key configured.');
-
-  switch (aiProvider) {
-    case 'openai':   return callOpenAI(apiKey, prompt, jsonMode);
-    case 'anthropic': return callAnthropic(apiKey, prompt);
-    case 'gemini':   return callGemini(apiKey, prompt, jsonMode);
-    case 'groq':     return callGroq(apiKey, prompt, jsonMode);
-    default:         throw new Error(`Unknown provider: ${aiProvider}`);
-  }
+Return ONLY a valid JSON object:
+{
+  "firstName": "", "lastName": "", "email": "", "phone": "",
+  "addressLine1": "", "addressLine2": "", "city": "", "state": "", "postalCode": "", "country": "",
+  "linkedin": "", "github": "", "portfolio": "", "website": "", "twitter": "",
+  "dateOfBirth": "", "nationality": "", "gender": "", "pronouns": "",
+  "workAuthorization": "", "requiresSponsorship": "", "noticePeriod": "",
+  "availableStartDate": "", "expectedSalary": "", "willingToRelocate": "", "yearsOfExperience": "",
+  "headline": "", "summary": "",
+  "skills": [], "languages": [],
+  "experience": [{"company":"","title":"","startDate":"YYYY-MM","endDate":"YYYY-MM or null","description":""}],
+  "education": [{"institution":"","degree":"","field":"","startYear":0,"endYear":0,"gpa":""}],
+  "certifications": [{"name":"","issuer":"","date":""}],
+  "projects": [{"name":"","description":"","url":"","technologies":[]}],
+  "customQA": [{"question":"","answer":"","category":"General"}],
+  "customFields": {"Fact Label": "Fact Value"}
 }
 
-async function callOpenAI(apiKey: string, prompt: string, jsonMode: boolean): Promise<string> {
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      model: MODEL_MAP.openai,
-      messages: [{ role: 'user', content: prompt }],
-      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-      temperature: 0.3,
-    }),
-  });
-  if (!res.ok) throw new Error(`OpenAI error ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return data.choices[0].message.content;
-}
+RAW TEXT:
+${rawText.slice(0, 14000)}`;
 
-async function callAnthropic(apiKey: string, prompt: string): Promise<string> {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: MODEL_MAP.anthropic,
-      max_tokens: 4096,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  });
-  if (!res.ok) throw new Error(`Anthropic error ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return data.content[0].text;
-}
-
-async function callGemini(apiKey: string, prompt: string, jsonMode: boolean): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_MAP.gemini}:generateContent?key=${apiKey}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 8192,
-        ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
-      },
-    }),
-  });
-  if (!res.ok) throw new Error(`Gemini error ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-}
-
-async function callGroq(apiKey: string, prompt: string, jsonMode: boolean): Promise<string> {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      model: 'llama-3.1-70b-versatile',
-      messages: [{ role: 'user', content: prompt }],
-      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-      temperature: 0.3,
-      max_tokens: 4096,
-    }),
-  });
-  if (!res.ok) throw new Error(`Groq error ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return data.choices[0].message.content;
-}
-
-async function callOllama(url: string, model: string, prompt: string, jsonMode: boolean): Promise<string> {
-  const endpoint = `${url.replace(/\/$/, '')}/v1/chat/completions`;
+  const text = await callLLM(settings, prompt, true);
   try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: model,
-        messages: [{ role: 'user', content: prompt }],
-        ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-        temperature: 0.3,
-        max_tokens: 4096,
-      }),
-    });
-    if (!res.ok) throw new Error(`Ollama error ${res.status}: ${await res.text()}`);
-    const data = await res.json();
-    return data.choices[0].message.content;
+    const cleaned = cleanJSON(text);
+    const parsed = JSON.parse(cleaned);
+    return { success: true, data: parsed };
   } catch (e: any) {
-    if (e.message.includes('Failed to fetch') || e.message.includes('Load failed')) {
-      throw new Error(`Ollama is not running at ${url}. Please make sure Ollama is open and running on your laptop (run "ollama run llama3" in your terminal).`);
-    }
-    throw e;
+    return { success: false, error: 'Failed to extract personal info JSON. AI returned: ' + text.slice(0, 300) };
   }
 }
 
-// ─── JSON Cleaning Helper ─────────────────────────────────────────
-function cleanJSON(text: string): string {
-  let cleaned = text.replace(/```json\s*/i, '').replace(/```\s*$/, '').trim();
-  const start = cleaned.indexOf('{');
-  const end = cleaned.lastIndexOf('}');
-  if (start !== -1 && end !== -1) {
-    cleaned = cleaned.slice(start, end + 1);
-  }
-  return cleaned;
-}
 
 // ─── Phase 3 Support Functions ────────────────────────────────────
 async function handleMergeLinkedIn(linkedInText: string, currentProfile: UserProfile): Promise<BgResponse> {
@@ -483,33 +413,95 @@ Location: ${jd.location}
 ${jd.jd.slice(0, 4000)}`;
 }
 
-function buildFillPrompt(fields: FormField[], profile: UserProfile, jd: string, settings: AppSettings): string {
+function buildFillPrompt(
+  fields: FormField[],
+  profile: UserProfile,
+  jd: string,
+  settings: AppSettings,
+  pageTitle?: string,
+  pageUrl?: string
+): string {
   const fieldsText = fields.map((f, i) => {
-    let desc = `Field ${i + 1}: id="${f.id}", name="${f.name}", type="${f.type}", label="${f.label}"`;
+    let desc = `Field ${i + 1}: key="${f.key}", id="${f.id}", name="${f.name}", type="${f.type}", label="${f.label}", placeholder="${f.placeholder}"`;
     if (f.options?.length) desc += `, options=[${f.options.map(o => `"${o.text}(${o.value})"`).join(', ')}]`;
     if (f.required) desc += ' [REQUIRED]';
     return desc;
   }).join('\n');
 
-  return `You are a job application assistant. Map the user's profile to the form fields.
+  const compactProfile = {
+    name: `${profile.firstName} ${profile.lastName}`.trim(),
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    email: profile.email,
+    phone: profile.phone,
+    address: {
+      line1: profile.addressLine1,
+      line2: profile.addressLine2,
+      city: profile.city,
+      state: profile.state,
+      postalCode: profile.postalCode,
+      country: profile.country,
+    },
+    links: {
+      linkedin: profile.linkedin,
+      github: profile.github,
+      portfolio: profile.portfolio,
+      website: profile.website,
+      twitter: profile.twitter,
+    },
+    personal: {
+      dateOfBirth: profile.dateOfBirth,
+      nationality: profile.nationality,
+      gender: profile.gender,
+      pronouns: profile.pronouns,
+    },
+    logistics: {
+      workAuthorization: profile.workAuthorization,
+      requiresSponsorship: profile.requiresSponsorship,
+      noticePeriod: profile.noticePeriod,
+      availableStartDate: profile.availableStartDate,
+      expectedSalary: profile.expectedSalary || (settings.targetSalary ? `${settings.targetSalary} ${settings.targetCurrency}` : ''),
+      willingToRelocate: profile.willingToRelocate,
+      yearsOfExperience: profile.yearsOfExperience,
+    },
+    headline: profile.headline,
+    summary: profile.summary,
+    skills: profile.skills,
+    languages: profile.languages,
+    experience: profile.experience,
+    education: profile.education,
+    certifications: profile.certifications,
+    projects: profile.projects,
+    customQA: profile.customQA,
+    customFields: profile.customFields,
+  };
 
-Return ONLY valid JSON: { "fieldId_or_name": "value_to_fill" }
+  const sourcesSnippet = (profile.importedSources || [])
+    .slice(0, 3)
+    .map((s) => `[${s.name}]: ${s.rawText.slice(0, 1200)}`)
+    .join('\n---\n');
+
+  return `You are a universal personal auto-fill assistant. Map the user's "Super Info" profile to the web form fields below (whether it is a job application, registration, survey, or any other web form).
+
+Return ONLY valid JSON mapping the exact field "key" to the value to fill:
+{ "<field.key>": "value_to_fill" }
 
 Rules:
-1. Match fields to profile data accurately.
-2. For select/dropdown fields, use the exact option VALUE.
-3. For open-ended questions, write concise professional answers using the profile.
-4. For checkboxes (consent/terms), return "true".
-5. Target Salary: ${settings.targetSalary} ${settings.targetCurrency}.
-6. Return ONLY the JSON, no markdown.
+1. Use the exact "key" from each field as the JSON key.
+2. Only include fields where you have accurate information or can write a helpful, truthful answer from the user's profile. Omit fields you have no data for (do NOT invent facts).
+3. For select/dropdown or radio fields, return the exact option VALUE (or exact option text if value is empty).
+4. For checkboxes (consent/terms/acknowledgement), return "true" only if appropriate.
+5. For open-ended questions, write concise, natural, first-person answers grounded in the user's Super Info.
+6. Return ONLY the JSON object, no markdown.
 
-## Profile
-${profile.firstName} ${profile.lastName} | ${profile.email} | ${profile.phone}
-Skills: ${profile.skills.join(', ')}
-Experience: ${profile.experience.map(e => `${e.title} at ${e.company}`).join('; ')}
+## Page Context
+Title: ${pageTitle || 'Unknown'}
+URL: ${pageUrl || 'Unknown'}
+${jd ? `Job / Page Context:\n${jd.slice(0, 2000)}` : ''}
 
-## Job Description
-${jd.slice(0, 2000)}
+## User Super Info
+${JSON.stringify(compactProfile)}
+${sourcesSnippet ? `\n## Extra Imported Context\n${sourcesSnippet}` : ''}
 
 ## Form Fields
 ${fieldsText}`;

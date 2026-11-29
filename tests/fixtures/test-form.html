@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AutoApply Test Form</title>
+  <style>.sr-hidden { display: none; }</style>
+</head>
+<body>
+  <!-- Open this file in Chrome with the extension loaded to test fills by hand. -->
+  <form id="application">
+    <label for="first_name">First Name</label>
+    <input id="first_name" name="first_name" type="text" required />
+
+    <label for="last_name">Last Name</label>
+    <input id="last_name" name="last_name" type="text" />
+
+    <label>Email Address <input name="email" type="email" /></label>
+
+    <label for="phone">Mobile Phone</label>
+    <input id="phone" type="tel" />
+
+    <div class="form-group">
+      <label>City</label>
+      <input type="text" />
+    </div>
+
+    <input type="text" aria-label="Postal Code" />
+
+    <span id="ln-a">LinkedIn</span><span id="ln-b">Profile URL</span>
+    <input type="url" aria-labelledby="ln-a ln-b" />
+
+    <label for="country">Country</label>
+    <select id="country" name="country">
+      <option value="">Select…</option>
+      <option value="US">United States</option>
+      <option value="IN">India</option>
+      <option value="DE">Germany</option>
+    </select>
+
+    <fieldset>
+      <legend>Are you legally authorized to work?</legend>
+      <label><input type="radio" id="auth_yes" name="work_auth" value="yes" /> Yes</label>
+      <label><input type="radio" id="auth_no" name="work_auth" value="no" /> No</label>
+    </fieldset>
+
+    <label><input type="checkbox" id="terms" name="terms" /> I agree to the terms</label>
+
+    <label for="why">Why do you want to work here?</label>
+    <textarea id="why" name="why"></textarea>
+
+    <div class="field">
+      <div class="label">Cover Letter</div>
+      <div contenteditable="true" id="cover"></div>
+    </div>
+
+    <input type="text" placeholder="Favourite colour" />
+
+    <input type="hidden" name="csrf" value="abc" />
+    <input type="text" name="disabled_field" disabled />
+    <input type="text" name="readonly_field" readonly />
+    <div class="sr-hidden"><input type="text" name="invisible_field" /></div>
+    <input type="submit" value="Submit" />
+  </form>
+</body>
+</html>

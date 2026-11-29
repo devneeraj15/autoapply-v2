@@ -4,9 +4,9 @@ import type { AppSettings, AIProvider, Currency } from '../../shared/types';
 
 const PROVIDERS: { value: AIProvider; label: string; models: string }[] = [
   { value: 'openai',    label: 'OpenAI',    models: 'gpt-4o-mini' },
-  { value: 'anthropic', label: 'Anthropic', models: 'claude-3-haiku' },
+  { value: 'anthropic', label: 'Anthropic', models: 'claude-haiku-5-5' },
   { value: 'gemini',    label: 'Gemini',    models: 'gemini-2.0-flash' },
-  { value: 'groq',      label: 'Groq',      models: 'llama-3.1-70b' },
+  { value: 'groq',      label: 'Groq',      models: 'llama-3.3-70b' },
   { value: 'ollama',    label: 'Ollama',    models: 'Local Models' },
 ];
 
@@ -27,6 +27,7 @@ export default function Settings() {
   const [fetchingCookie, setFetchingCookie] = useState(false);
   const [cookieError, setCookieError] = useState('');
   const [cookieCopied, setCookieCopied] = useState(false);
+  const [keyTest, setKeyTest] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' });
 
   async function fetchCookie() {
     setFetchingCookie(true);
@@ -40,6 +41,25 @@ export default function Settings() {
       setCookieVal('');
     } finally {
       setFetchingCookie(false);
+    }
+  }
+
+  async function handleTestKey() {
+    setKeyTest({ status: 'testing', message: '' });
+    try {
+      const res = await chrome.runtime.sendMessage({
+        type: 'TEST_API_KEY',
+        payload: {
+          aiProvider: form.aiProvider,
+          apiKey: form.apiKey,
+          ollamaUrl: form.ollamaUrl,
+          ollamaModel: form.ollamaModel,
+        },
+      });
+      if (!res?.success) throw new Error(res?.error || 'Key test failed.');
+      setKeyTest({ status: 'ok', message: res.data?.message || 'Connection OK.' });
+    } catch (e: unknown) {
+      setKeyTest({ status: 'error', message: e instanceof Error ? e.message : String(e) });
     }
   }
 
@@ -73,7 +93,7 @@ export default function Settings() {
           {PROVIDERS.map((p) => (
             <button
               key={p.value}
-              onClick={() => setForm((f) => ({ ...f, aiProvider: p.value }))}
+              onClick={() => { setForm((f) => ({ ...f, aiProvider: p.value })); setKeyTest({ status: 'idle', message: '' }); }}
               className={`py-2.5 px-2 rounded-xl border text-sm font-medium transition-all flex flex-col items-center justify-center text-center ${
                 form.aiProvider === p.value
                   ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
@@ -130,6 +150,18 @@ export default function Settings() {
             </div>
           </div>
         )}
+
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            onClick={handleTestKey}
+            disabled={keyTest.status === 'testing' || (form.aiProvider !== 'ollama' && !form.apiKey.trim())}
+            className="px-4 py-2 rounded-xl border border-indigo-500/40 text-indigo-300 text-sm font-medium hover:bg-indigo-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {keyTest.status === 'testing' ? 'Testing…' : form.aiProvider === 'ollama' ? '🔌 Test Connection' : '🔑 Test Key'}
+          </button>
+          {keyTest.status === 'ok' && <span className="text-xs text-emerald-400">✓ {keyTest.message}</span>}
+          {keyTest.status === 'error' && <span className="text-xs text-red-400 break-all">✗ {keyTest.message}</span>}
+        </div>
       </section>
 
       {/* Target Preferences */}

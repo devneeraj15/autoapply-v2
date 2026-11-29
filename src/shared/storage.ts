@@ -1,9 +1,15 @@
 import type { UserProfile, AppSettings, JobTrackerItem } from './types';
 
-const DEFAULT_PROFILE: UserProfile = {
+export const DEFAULT_PROFILE: UserProfile = {
   firstName: '', lastName: '', email: '', phone: '',
-  city: '', country: '', linkedin: '', github: '', portfolio: '',
-  summary: '', skills: [], experience: [], education: [],
+  addressLine1: '', addressLine2: '', city: '', state: '', postalCode: '', country: '',
+  linkedin: '', github: '', portfolio: '', website: '', twitter: '',
+  headline: '', summary: '',
+  dateOfBirth: '', nationality: '', gender: '', pronouns: '',
+  workAuthorization: '', requiresSponsorship: '', noticePeriod: '',
+  availableStartDate: '', expectedSalary: '', willingToRelocate: '', yearsOfExperience: '',
+  skills: [], languages: [], experience: [], education: [],
+  certifications: [], projects: [], customQA: [], customFields: {}, importedSources: [],
   resumeText: '', resumeFileName: '',
 };
 

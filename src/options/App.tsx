@@ -2,25 +2,23 @@ import { useEffect, useState } from 'react';
 import { useAppStore } from '../shared/store';
 import Settings from './pages/Settings';
 import Profile from './pages/Profile';
-import Resume from './pages/Resume';
+import ImportHub from './pages/ImportHub';
 import Tracker from './pages/TrackerPage';
-import LinkedInPage from './pages/LinkedInPage';
 import ResumeBuilder from './pages/ResumeBuilder';
 
-type Page = 'settings' | 'profile' | 'resume' | 'linkedin' | 'builder' | 'tracker';
+type Page = 'import' | 'profile' | 'builder' | 'tracker' | 'settings';
 
 const NAV: { id: Page; icon: string; label: string }[] = [
-  { id: 'settings', icon: '⚙️', label: 'Settings' },
-  { id: 'profile',  icon: '👤', label: 'Profile' },
-  { id: 'resume',   icon: '📄', label: 'Resume' },
-  { id: 'linkedin', icon: '🔗', label: 'LinkedIn Audit' },
+  { id: 'import',   icon: '📥', label: 'Import Hub' },
+  { id: 'profile',  icon: '🧠', label: 'Super Info' },
   { id: 'builder',  icon: '✨', label: 'Resume Builder' },
   { id: 'tracker',  icon: '📋', label: 'Tracker' },
+  { id: 'settings', icon: '⚙️', label: 'Settings' },
 ];
 
 export default function OptionsApp() {
   const { loadAll, isLoading } = useAppStore();
-  const [page, setPage] = useState<Page>('settings');
+  const [page, setPage] = useState<Page>('import');
 
   useEffect(() => { loadAll(); }, []);
 
@@ -58,12 +56,11 @@ export default function OptionsApp() {
           </div>
         ) : (
           <div className="max-w-3xl mx-auto p-8 print:p-0 print:max-w-none">
-            {page === 'settings' && <Settings />}
+            {page === 'import'   && <ImportHub onNavigateToProfile={() => setPage('profile')} />}
             {page === 'profile'  && <Profile />}
-            {page === 'resume'   && <Resume />}
-            {page === 'linkedin' && <LinkedInPage />}
             {page === 'builder'  && <ResumeBuilder />}
             {page === 'tracker'  && <Tracker />}
+            {page === 'settings' && <Settings />}
           </div>
         )}
       </main>

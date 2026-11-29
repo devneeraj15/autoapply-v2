@@ -1,42 +1,160 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAppStore } from '../../shared/store';
+import { matchFieldsLocally } from '../../shared/profileUtils';
 import type { ScrapedJD, AIGeneratedContent, FormField } from '../../shared/types';
 
-type Stage = 'idle' | 'scraping' | 'review' | 'filling' | 'done' | 'error';
+type Stage = 'idle' | 'loading' | 'review' | 'done' | 'error';
 
 export default function Home() {
-  const { profile, settings, currentJD, generatedContent, setCurrentJD, setGeneratedContent, addJob, error } = useAppStore();
+  const { profile, settings, currentJD, setCurrentJD, setGeneratedContent, addJob, error } = useAppStore();
   const [stage, setStage] = useState<Stage>('idle');
+  const [loadingMsg, setLoadingMsg] = useState('Working…');
   const [stageError, setStageError] = useState<string | null>(null);
+  const [scannedFields, setScannedFields] = useState<FormField[]>([]);
+  const [pageMeta, setPageMeta] = useState<{ title: string; url: string }>({ title: '', url: '' });
+  const [fieldMapping, setFieldMapping] = useState<Record<string, string>>({});
   const [editableContent, setEditableContent] = useState<AIGeneratedContent | null>(null);
   const [fillResult, setFillResult] = useState<{ filled: number; total: number } | null>(null);
+  const [pageRestricted, setPageRestricted] = useState(false);
+  const restrictedRef = useRef(false);
 
-  // Auto-scrape JD on mount
   useEffect(() => {
-    if (settings?.autoScrapeJD) handleScrapeJD();
-  }, [settings]);
+    scanPage();
+  }, [settings?.autoScrapeJD]);
 
-  async function handleScrapeJD() {
-    setStage('scraping');
-    setStageError(null);
+  function isRestrictedUrl(url?: string) {
+    return !url || /^(chrome|edge|about|chrome-extension|devtools|view-source):/i.test(url) ||
+      /^https:\/\/(chrome\.google\.com\/webstore|chromewebstore\.google\.com)/i.test(url);
+  }
+
+  /** Sends a message to the tab's content script, injecting it first if the tab predates the extension. */
+  async function sendToTab<T = any>(tabId: number, message: unknown): Promise<T> {
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!tab?.id) throw new Error('No active tab.');
-      const res = await chrome.tabs.sendMessage(tab.id, { type: 'EXTRACT_JD' });
-      if (res?.success && res.data?.jd) {
-        setCurrentJD(res.data as ScrapedJD);
-        setStage('idle');
-      } else {
-        setStage('idle');
-      }
+      return await chrome.tabs.sendMessage(tabId, message);
     } catch {
-      setStage('idle');
+      await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+      return await chrome.tabs.sendMessage(tabId, message);
     }
   }
 
-  async function handleGenerate() {
+  async function scanPage(): Promise<FormField[]> {
+    setStageError(null);
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) return [];
+      if (isRestrictedUrl(tab.url)) {
+        restrictedRef.current = true; setPageRestricted(true);
+        return [];
+      }
+      restrictedRef.current = false; setPageRestricted(false);
+
+      const scanRes = await sendToTab(tab.id, { type: 'SCAN_FIELDS' }).catch(() => null);
+      let fields: FormField[] = [];
+      if (scanRes?.success && scanRes.data) {
+        fields = scanRes.data.fields || [];
+        setScannedFields(fields);
+        setPageMeta({ title: scanRes.data.pageTitle || '', url: scanRes.data.pageUrl || '' });
+      }
+
+      if (settings?.autoScrapeJD) {
+        const jdRes = await sendToTab(tab.id, { type: 'EXTRACT_JD' }).catch(() => null);
+        if (jdRes?.success && jdRes.data?.jd) {
+          setCurrentJD(jdRes.data as ScrapedJD);
+        }
+      }
+      return fields;
+    } catch {
+      // Restricted pages (chrome://, Web Store) cannot be scripted
+      restrictedRef.current = true; setPageRestricted(true);
+      return [];
+    }
+  }
+
+  const RESTRICTED_MSG = 'This page is protected by Chrome (chrome://, Web Store, etc.) and cannot be auto-filled.';
+
+  async function injectMapping(mapping: Record<string, string>) {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) throw new Error('No active tab.');
+    if (isRestrictedUrl(tab.url)) throw new Error(RESTRICTED_MSG);
+    const res = await sendToTab<{ filled?: number; total?: number }>(tab.id, {
+      type: 'INJECT_ANSWERS',
+      payload: { mapping },
+    });
+    setFillResult({ filled: res?.filled ?? 0, total: res?.total ?? scannedFields.length });
+    setStage('done');
+  }
+
+  async function handleInstantFill() {
+    if (!profile) return;
+    const fields = await scanPage(); // fresh scan: forms often render after the popup opens
+    if (fields.length === 0) {
+      setStageError(restrictedRef.current ? RESTRICTED_MSG : 'No fillable form fields detected on this page.');
+      return;
+    }
+    setStageError(null);
+    const localMap = matchFieldsLocally(fields, profile);
+    if (Object.keys(localMap).length === 0) {
+      setStageError('No standard fields matched locally. Try "Smart Fill All (AI)" for custom questions.');
+      return;
+    }
+    try {
+      await injectMapping(localMap);
+    } catch (e: unknown) {
+      setStageError(String(e));
+      setStage('error');
+    }
+  }
+
+  async function handleSmartFillAI() {
+    if (!profile) return;
+    const isOllama = settings?.aiProvider === 'ollama';
+    if (!isOllama && !settings?.apiKey) {
+      setStageError('Add your API key in Settings, or use Instant Fill for standard fields.');
+      return;
+    }
+    const fields = await scanPage();
+    if (fields.length === 0) {
+      setStageError(restrictedRef.current ? RESTRICTED_MSG : 'No fillable form fields detected on this page.');
+      return;
+    }
+
+    setStage('loading');
+    setLoadingMsg(`Mapping ${fields.length} fields from your Super Info…`);
+    setStageError(null);
+
+    try {
+      const localMap = matchFieldsLocally(fields, profile);
+      const remainingFields = fields.filter((f) => !(f.key in localMap));
+
+      let aiMap: Record<string, string> = {};
+      if (remainingFields.length > 0) {
+        const res = await chrome.runtime.sendMessage({
+          type: 'FILL_FORM',
+          payload: {
+            fields: remainingFields,
+            profile,
+            jd: currentJD?.jd || '',
+            pageTitle: pageMeta.title,
+            pageUrl: pageMeta.url,
+          },
+        });
+        if (!res?.success) throw new Error(res?.error || 'AI form fill failed.');
+        aiMap = (res.data?.mapping as Record<string, string>) || {};
+      }
+
+      const combined = { ...localMap, ...aiMap };
+      setFieldMapping(combined);
+      setEditableContent(null);
+      setStage('review');
+    } catch (e: unknown) {
+      setStageError(e instanceof Error ? e.message : String(e));
+      setStage('error');
+    }
+  }
+
+  async function handleGenerateJobPack() {
     if (!profile?.firstName) {
-      setStageError('Please complete your profile in Settings first.');
+      setStageError('Please import or fill your Super Info first.');
       return;
     }
     const isOllama = settings?.aiProvider === 'ollama';
@@ -45,40 +163,27 @@ export default function Home() {
       return;
     }
     if (!currentJD?.jd) {
-      setStageError('No job description found on this page. Try a LinkedIn, Indeed, or Workday job page.');
+      setStageError('No job description found on this page.');
       return;
     }
-    setStage('scraping');
+
+    setStage('loading');
+    setLoadingMsg('Generating cover letter & tailored summary…');
     setStageError(null);
+
     try {
       const res = await chrome.runtime.sendMessage({
         type: 'GENERATE_CONTENT',
         payload: { profile, jd: currentJD },
       });
-      if (!res.success) throw new Error(res.error);
-      setGeneratedContent(res.data as AIGeneratedContent);
-      setEditableContent(res.data as AIGeneratedContent);
+      if (!res?.success) throw new Error(res?.error || 'Generation failed.');
+      const data = res.data as AIGeneratedContent;
+      setGeneratedContent(data);
+      setEditableContent(data);
+      setFieldMapping(matchFieldsLocally(scannedFields, profile));
       setStage('review');
     } catch (e: unknown) {
-      setStageError(String(e));
-      setStage('error');
-    }
-  }
-
-  async function handleInjectAnswers() {
-    if (!editableContent) return;
-    setStage('filling');
-    try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!tab?.id) throw new Error('No active tab.');
-      const res = await chrome.tabs.sendMessage(tab.id, {
-        type: 'INJECT_ANSWERS',
-        payload: { mapping: editableContent.formAnswers },
-      });
-      setFillResult({ filled: res?.filled ?? 0, total: res?.total ?? 0 });
-      setStage('done');
-    } catch (e: unknown) {
-      setStageError(String(e));
+      setStageError(e instanceof Error ? e.message : String(e));
       setStage('error');
     }
   }
@@ -99,25 +204,40 @@ export default function Home() {
     });
   }
 
-  const hasProfile = !!profile?.firstName;
+  const hasProfile = !!(profile?.firstName || profile?.email || profile?.importedSources?.length);
   const hasKey = settings?.aiProvider === 'ollama' ? true : !!settings?.apiKey;
   const hasJD = !!currentJD?.jd;
 
   return (
     <div className="p-4 flex flex-col gap-4">
       {/* Status Chips */}
-      <div className="flex flex-wrap gap-2">
-        <StatusChip ok={hasProfile} label="Profile" />
-        <StatusChip ok={hasKey} label="API Key" />
-        <StatusChip ok={hasJD} label={hasJD ? `JD: ${currentJD!.jobTitle.slice(0,20)}…` : 'No JD detected'} />
+      <div className="flex flex-wrap gap-1.5">
+        <StatusChip ok={hasProfile} label={hasProfile ? 'Super Info Ready' : 'No Super Info'} />
+        <StatusChip ok={scannedFields.length > 0} label={pageRestricted ? 'Protected Page' : `${scannedFields.length} Form Fields`} />
+        <StatusChip ok={hasKey} label="AI Key" />
       </div>
 
-      {/* JD Preview */}
-      {currentJD && (
+      {pageRestricted && (
+        <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+          {RESTRICTED_MSG}
+        </div>
+      )}
+
+      {!hasProfile && (
+        <div className="glass-card p-3 flex items-center justify-between gap-2">
+          <p className="text-xs text-slate-300">Import your resume, LinkedIn, or notes once to auto-fill everywhere.</p>
+          <button onClick={() => chrome.runtime.openOptionsPage()} className="btn-primary text-xs shrink-0">
+            Import Data
+          </button>
+        </div>
+      )}
+
+      {/* JD Preview (if on a job posting) */}
+      {hasJD && currentJD && (
         <div className="glass-card p-3">
-          <p className="text-xs text-slate-400 mb-1">Detected Job</p>
-          <p className="text-sm font-semibold text-white">{currentJD.jobTitle || 'Unknown Role'}</p>
-          <p className="text-xs text-slate-400">{currentJD.company} · {currentJD.location}</p>
+          <p className="text-[10px] text-indigo-400 uppercase tracking-wider font-semibold mb-0.5">Detected Job Posting</p>
+          <p className="text-sm font-semibold text-white truncate">{currentJD.jobTitle || 'Unknown Role'}</p>
+          <p className="text-xs text-slate-400 truncate">{currentJD.company} {currentJD.location ? `· ${currentJD.location}` : ''}</p>
         </div>
       )}
 
@@ -128,85 +248,108 @@ export default function Home() {
         </div>
       )}
 
-      {/* Stage: idle */}
+      {/* Stage: idle / error */}
       {(stage === 'idle' || stage === 'error') && (
         <div className="flex flex-col gap-2">
-          <button onClick={handleScrapeJD} className="btn-secondary text-xs justify-center">
-            🔄 Re-scan Page for JD
+          <button
+            onClick={handleInstantFill}
+            disabled={!hasProfile || scannedFields.length === 0}
+            className="btn-primary justify-center disabled:opacity-40"
+          >
+            ⚡ Instant Fill (No AI)
           </button>
           <button
-            onClick={handleGenerate}
-            disabled={!hasProfile || !hasKey || !hasJD}
-            className="btn-primary justify-center"
+            onClick={handleSmartFillAI}
+            disabled={!hasProfile || !hasKey || scannedFields.length === 0}
+            className="btn-secondary justify-center text-xs disabled:opacity-40"
           >
-            ✨ Generate with AI
+            🧠 Smart Fill All Fields (AI)
+          </button>
+          {hasJD && (
+            <button
+              onClick={handleGenerateJobPack}
+              disabled={!hasProfile || !hasKey}
+              className="btn-secondary justify-center text-xs disabled:opacity-40"
+            >
+              ✨ Generate Cover Letter & Job Pack
+            </button>
+          )}
+          <button onClick={scanPage} className="text-xs text-slate-400 hover:text-slate-200 py-1">
+            🔄 Re-scan Page ({scannedFields.length} fields)
           </button>
         </div>
       )}
 
-      {/* Stage: scraping/loading */}
-      {stage === 'scraping' && (
+      {/* Stage: loading */}
+      {stage === 'loading' && (
         <div className="flex flex-col items-center gap-3 py-6">
           <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-          <p className="text-xs text-slate-400">Calling AI… This may take a few seconds</p>
+          <p className="text-xs text-slate-400 text-center">{loadingMsg}</p>
         </div>
       )}
 
-      {/* Stage: review - Human Fallback */}
-      {stage === 'review' && editableContent && (
+      {/* Stage: review */}
+      {stage === 'review' && (
         <div className="flex flex-col gap-3">
-          <p className="text-xs text-slate-400 font-medium uppercase tracking-wide">Review AI Output</p>
+          <p className="text-xs text-slate-400 font-medium uppercase tracking-wide">Review Before Filling</p>
 
-          <div className="glass-card p-3 flex flex-col gap-2">
-            <label className="text-xs text-slate-400">Cover Letter</label>
-            <textarea
-              className="input-field text-xs resize-none"
-              rows={6}
-              value={editableContent.coverLetter}
-              onChange={(e) => setEditableContent({ ...editableContent, coverLetter: e.target.value })}
-            />
-          </div>
-
-          <div className="glass-card p-3 flex flex-col gap-2">
-            <label className="text-xs text-slate-400">Tailored Summary</label>
-            <textarea
-              className="input-field text-xs resize-none"
-              rows={3}
-              value={editableContent.tailoredResumeSummary}
-              onChange={(e) => setEditableContent({ ...editableContent, tailoredResumeSummary: e.target.value })}
-            />
-          </div>
-
-          {Object.keys(editableContent.formAnswers).length > 0 && (
-            <div className="glass-card p-3 flex flex-col gap-2">
-              <label className="text-xs text-slate-400">Form Answers</label>
-              {Object.entries(editableContent.formAnswers).map(([q, a]) => (
-                <div key={q} className="flex flex-col gap-1">
-                  <span className="text-xs text-slate-500">{q}</span>
-                  <textarea
-                    className="input-field text-xs resize-none"
-                    rows={2}
-                    value={a}
-                    onChange={(e) =>
-                      setEditableContent({
-                        ...editableContent,
-                        formAnswers: { ...editableContent.formAnswers, [q]: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-              ))}
+          {Object.keys(fieldMapping).length > 0 && (
+            <div className="glass-card p-3 flex flex-col gap-2 max-h-60 overflow-auto">
+              <label className="text-xs text-slate-400">
+                Mapped Fields ({Object.keys(fieldMapping).length})
+              </label>
+              {Object.entries(fieldMapping).map(([k, val]) => {
+                const fieldMeta = scannedFields.find((f) => f.key === k);
+                return (
+                  <div key={k} className="flex flex-col gap-1">
+                    <span className="text-[11px] text-slate-400 truncate">{fieldMeta?.label || k}</span>
+                    <input
+                      className="input-field text-xs py-1"
+                      value={val}
+                      onChange={(e) => setFieldMapping({ ...fieldMapping, [k]: e.target.value })}
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
 
+          {editableContent && (
+            <>
+              <div className="glass-card p-3 flex flex-col gap-2">
+                <label className="text-xs text-slate-400">Cover Letter</label>
+                <textarea
+                  className="input-field text-xs resize-none"
+                  rows={5}
+                  value={editableContent.coverLetter}
+                  onChange={(e) => setEditableContent({ ...editableContent, coverLetter: e.target.value })}
+                />
+              </div>
+              <div className="glass-card p-3 flex flex-col gap-2">
+                <label className="text-xs text-slate-400">Tailored Summary</label>
+                <textarea
+                  className="input-field text-xs resize-none"
+                  rows={2}
+                  value={editableContent.tailoredResumeSummary}
+                  onChange={(e) => setEditableContent({ ...editableContent, tailoredResumeSummary: e.target.value })}
+                />
+              </div>
+            </>
+          )}
+
           <div className="flex gap-2">
-            <button onClick={handleInjectAnswers} className="btn-primary flex-1 justify-center text-xs">
-              💉 Inject into Page
+            <button onClick={() => injectMapping(fieldMapping)} className="btn-primary flex-1 justify-center text-xs">
+              💉 Fill Page Now
             </button>
-            <button onClick={handleSaveToTracker} className="btn-secondary flex-1 justify-center text-xs">
-              📋 Save to Tracker
-            </button>
+            {hasJD && (
+              <button onClick={handleSaveToTracker} className="btn-secondary flex-1 justify-center text-xs">
+                📋 Save Job
+              </button>
+            )}
           </div>
+          <button onClick={() => setStage('idle')} className="text-xs text-slate-500 hover:text-slate-300">
+            ← Back
+          </button>
         </div>
       )}
 
@@ -214,14 +357,18 @@ export default function Home() {
       {stage === 'done' && (
         <div className="flex flex-col items-center gap-3 py-4">
           <div className="text-3xl">✅</div>
-          <p className="text-sm font-semibold text-white">Done!</p>
+          <p className="text-sm font-semibold text-white">Form Filled!</p>
           {fillResult && (
-            <p className="text-xs text-slate-400">Filled {fillResult.filled} fields</p>
+            <p className="text-xs text-slate-400">
+              Filled {fillResult.filled} of {fillResult.total} detected fields
+            </p>
           )}
           <div className="flex gap-2">
-            <button onClick={handleSaveToTracker} className="btn-secondary text-xs">📋 Save to Tracker</button>
+            {hasJD && (
+              <button onClick={handleSaveToTracker} className="btn-secondary text-xs">📋 Save to Tracker</button>
+            )}
             <button onClick={() => { setStage('idle'); setGeneratedContent(null); }} className="btn-secondary text-xs">
-              🔄 Start Over
+              🔄 Done
             </button>
           </div>
         </div>
@@ -232,10 +379,10 @@ export default function Home() {
 
 function StatusChip({ ok, label }: { ok: boolean; label: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-      ok ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
+      ok ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700/60 text-slate-400'
     }`}>
-      {ok ? '✓' : '✗'} {label}
+      {ok ? '✓' : '·'} {label}
     </span>
   );
 }

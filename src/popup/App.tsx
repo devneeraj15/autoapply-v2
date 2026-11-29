@@ -31,10 +31,10 @@ export default function PopupApp() {
         </div>
         <button
           onClick={() => chrome.runtime.openOptionsPage()}
-          className="text-slate-500 hover:text-slate-300 transition-colors text-xs"
-          title="Settings"
+          className="text-slate-400 hover:text-white transition-colors text-xs"
+          title="Open Super Info & Import Hub"
         >
-          ⚙️ Settings
+          🧠 Super Info
         </button>
       </div>
 
@@ -50,7 +50,7 @@ export default function PopupApp() {
                 : 'border-transparent text-slate-500 hover:text-slate-300'
             }`}
           >
-            {tab === 'apply' ? '🚀 Apply Now' : tab === 'outreach' ? '✉️ Outreach' : '📋 Tracker'}
+            {tab === 'apply' ? '⚡ Auto-Fill' : tab === 'outreach' ? '✉️ Outreach' : '📋 Tracker'}
           </button>
         ))}
       </div>
