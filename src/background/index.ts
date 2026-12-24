@@ -107,10 +107,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return await handleCustomizeResume(profile, jd);
       }
 
-      case 'GET_LINKEDIN_COOKIE': {
-        return await handleGetLinkedInCookie();
-      }
-
       case 'TEST_API_KEY': {
         // Test the unsaved form values if provided, otherwise the saved settings.
         const input: KeyTestInput = (message.payload as KeyTestInput | undefined) ?? (await getSettings());
@@ -242,8 +238,10 @@ async function handleMergeLinkedIn(linkedInText: string, currentProfile: UserPro
   const prompt = `You are a resume data auditor. Compare the LinkedIn profile text below with the user's current resume profile. Identify any new jobs, experiences, achievements, skills, or projects that are in the LinkedIn text but missing/incomplete in the current profile.
 
 Keep descriptions very brief and tight (max 3 bullet points per job entry) to prevent output truncation.
-Return ONLY a valid JSON object suggesting additions and modifications to merge:
+Return ONLY a valid JSON object suggesting additions and modifications to merge (leave a field empty if the text does not state it):
 {
+  "firstName": "", "lastName": "", "email": "", "phone": "",
+  "city": "", "state": "", "country": "", "linkedin": "", "headline": "",
   "summary": "Updated summary merging both if appropriate (max 2-3 sentences)",
   "skills": ["added_skill1", "added_skill2"],
   "experience": [{"company":"","title":"","startDate":"YYYY-MM","endDate":"YYYY-MM or null","description":"Bullet points containing accomplishments (concise, newline-separated)"}],
@@ -505,18 +503,4 @@ ${sourcesSnippet ? `\n## Extra Imported Context\n${sourcesSnippet}` : ''}
 
 ## Form Fields
 ${fieldsText}`;
-}
-
-async function handleGetLinkedInCookie(): Promise<BgResponse> {
-  return new Promise((resolve) => {
-    chrome.cookies.get({ url: 'https://www.linkedin.com', name: 'li_at' }, (cookie) => {
-      if (chrome.runtime.lastError) {
-        resolve({ success: false, error: chrome.runtime.lastError.message });
-      } else if (cookie) {
-        resolve({ success: true, data: { cookieValue: cookie.value } });
-      } else {
-        resolve({ success: false, error: 'LinkedIn session cookie (li_at) not found. Please log in to LinkedIn first in this browser.' });
-      }
-    });
-  });
 }

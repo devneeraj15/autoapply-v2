@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useAppStore } from '../../shared/store';
 import { DEFAULT_PROFILE } from '../../shared/storage';
-import { mergeIntoProfile } from '../../shared/profileUtils';
+import { mergeIntoProfile, isLinkedInExport } from '../../shared/profileUtils';
 import type { UserProfile } from '../../shared/types';
 
 export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile?: () => void }) {
@@ -85,9 +85,7 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
 
         ensureAiConfigured();
 
-        const isLinkedIn =
-          text.includes('linkedin.com/in/') ||
-          (text.includes('Experience') && text.includes('Contact') && file.name.toLowerCase().includes('profile'));
+        const isLinkedIn = isLinkedInExport(text);
 
         setStageMsg(
           isLinkedIn
@@ -207,6 +205,22 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
           )}
         </div>
       </div>
+
+      {/* LinkedIn-first start */}
+      <section className="glass-card p-5 grid grid-cols-2 gap-5">
+        <div>
+          <p className="text-sm font-semibold text-white">1. Start with your LinkedIn profile</p>
+          <p className="text-xs text-slate-400 mt-1">
+            On your profile, choose “Save to PDF”, then drop the file below. It brings in your name, work history, education and skills.
+          </p>
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-white">2. Add what a profile doesn’t hold</p>
+          <p className="text-xs text-slate-400 mt-1">
+            Paste your notice period, work authorization and answers you reuse. They are saved in this browser and shared only with the AI provider you choose.
+          </p>
+        </div>
+      </section>
 
       {/* Multi-file Drop Zone */}
       <div

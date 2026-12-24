@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mergeIntoProfile, matchFieldsLocally } from '../src/shared/profileUtils';
+import { mergeIntoProfile, matchFieldsLocally, isLinkedInExport } from '../src/shared/profileUtils';
 import { DEFAULT_PROFILE } from '../src/shared/storage';
 import type { FormField, UserProfile } from '../src/shared/types';
 
@@ -188,5 +188,17 @@ describe('matchFieldsLocally', () => {
     ], profile);
     expect(m).toEqual({ e: 'asha@x.dev', t: '+91 9999' });
     expect(matchFieldsLocally([field({ key: 'g', label: 'Gender' })], profile)).toEqual({});
+  });
+});
+
+describe('isLinkedInExport', () => {
+  it('recognises the LinkedIn "Save to PDF" layout, even when the URL wraps', () => {
+    expect(isLinkedInExport('Contact asha@example.com www.linkedin.com/in/asha- kulkarni-demo (LinkedIn) Top Skills SQL')).toBe(true);
+    expect(isLinkedInExport('  Contact\nTop Skills\nSQL\nAsha Kulkarni\nExperience')).toBe(true);
+  });
+
+  it('does not treat a resume that links to LinkedIn as an export', () => {
+    expect(isLinkedInExport('Asha Kulkarni asha@example.com linkedin.com/in/asha Experience Data Analyst')).toBe(false);
+    expect(isLinkedInExport('My Profile Contact: asha@example.com Experience Brightcart')).toBe(false);
   });
 });

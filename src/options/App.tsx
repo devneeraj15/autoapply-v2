@@ -30,7 +30,7 @@ export default function OptionsApp() {
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-bold">⚡</div>
           <div>
             <p className="text-sm font-bold text-white">AutoApply</p>
-            <p className="text-xs text-slate-500">v2.0</p>
+            <p className="text-[11px] leading-tight text-amber-300">Concept for LinkedIn Premium</p>
           </div>
         </div>
         {NAV.map((n) => (

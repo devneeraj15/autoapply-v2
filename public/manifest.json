@@ -1,16 +1,15 @@
 {
   "manifest_version": 3,
   "name": "AutoApply – AI Job Application Assistant",
-  "version": "2.2.0",
-  "description": "AI-powered job application filler. BYOK, multi-provider, with Resume Parser, Cover Letter generator, and Job Tracker.",
+  "version": "2.3.0",
+  "description": "Fill any job application from one saved profile, and review every answer first. An independent concept for LinkedIn Premium.",
   "permissions": [
     "activeTab",
     "storage",
     "unlimitedStorage",
     "scripting",
     "tabs",
-    "declarativeNetRequest",
-    "cookies"
+    "declarativeNetRequest"
   ],
   "host_permissions": [
     "https://api.openai.com/*",

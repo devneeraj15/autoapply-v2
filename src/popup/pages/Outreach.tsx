@@ -117,7 +117,7 @@ export default function Outreach() {
         </div>
       ) : (
         <div className="text-[11px] text-slate-400 bg-white/5 border border-white/5 p-3 rounded-xl leading-relaxed">
-          🔍 No poster detected on this LinkedIn page. You can still generate a generic template for the hiring team below.
+          🔍 No hiring contact found on this page. You can still draft a message to the hiring team below.
         </div>
       )}
 

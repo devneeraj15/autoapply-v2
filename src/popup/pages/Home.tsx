@@ -13,6 +13,7 @@ export default function Home() {
   const [scannedFields, setScannedFields] = useState<FormField[]>([]);
   const [pageMeta, setPageMeta] = useState<{ title: string; url: string }>({ title: '', url: '' });
   const [fieldMapping, setFieldMapping] = useState<Record<string, string>>({});
+  const [aiKeys, setAiKeys] = useState<Set<string>>(new Set());
   const [editableContent, setEditableContent] = useState<AIGeneratedContent | null>(null);
   const [fillResult, setFillResult] = useState<{ filled: number; total: number } | null>(null);
   const [pageRestricted, setPageRestricted] = useState(false);
@@ -144,6 +145,7 @@ export default function Home() {
 
       const combined = { ...localMap, ...aiMap };
       setFieldMapping(combined);
+      setAiKeys(new Set(Object.keys(aiMap)));
       setEditableContent(null);
       setStage('review');
     } catch (e: unknown) {
@@ -181,6 +183,7 @@ export default function Home() {
       setGeneratedContent(data);
       setEditableContent(data);
       setFieldMapping(matchFieldsLocally(scannedFields, profile));
+      setAiKeys(new Set());
       setStage('review');
     } catch (e: unknown) {
       setStageError(e instanceof Error ? e.message : String(e));
@@ -296,13 +299,20 @@ export default function Home() {
           {Object.keys(fieldMapping).length > 0 && (
             <div className="glass-card p-3 flex flex-col gap-2 max-h-60 overflow-auto">
               <label className="text-xs text-slate-400">
-                Mapped Fields ({Object.keys(fieldMapping).length})
+                Mapped Fields ({Object.keys(fieldMapping).length}){aiKeys.size > 0 ? ` · ${aiKeys.size} written by AI` : ''}
               </label>
               {Object.entries(fieldMapping).map(([k, val]) => {
                 const fieldMeta = scannedFields.find((f) => f.key === k);
                 return (
                   <div key={k} className="flex flex-col gap-1">
-                    <span className="text-[11px] text-slate-400 truncate">{fieldMeta?.label || k}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-400 truncate">{fieldMeta?.label || k}</span>
+                      {aiKeys.has(k) ? (
+                        <span className="shrink-0 text-[10px] font-semibold text-amber-300">AI draft, please check</span>
+                      ) : (
+                        <span className="shrink-0 text-[10px] font-semibold text-emerald-400">From your info</span>
+                      )}
+                    </div>
                     <input
                       className="input-field text-xs py-1"
                       value={val}

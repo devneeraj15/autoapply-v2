@@ -16,6 +16,17 @@ function uid(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+/**
+ * True only for LinkedIn's own "Save to PDF" export. A normal resume that merely
+ * links to a LinkedIn profile must go through the resume parser instead.
+ */
+export function isLinkedInExport(text: string): boolean {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const labelledUrl = /linkedin\.com\/in\/.{1,120}?\(LinkedIn\)/i.test(flat);
+  const sidebar = /^Contact\b/.test(flat) && /\bTop Skills\b/.test(flat);
+  return labelledUrl || sidebar;
+}
+
 function dedupeStrings(items: unknown[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
