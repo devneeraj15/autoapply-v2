@@ -189,8 +189,8 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
     <div className="flex flex-col gap-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Import Hub</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-ink mb-1">Import Hub</h1>
+          <p className="text-sm text-muted">
             Drop all your data in one place — resumes, LinkedIn PDFs, notes, FAQs, or JSON backups. Everything smart-merges into your single Super Info profile.
           </p>
         </div>
@@ -209,14 +209,14 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
       {/* LinkedIn-first start */}
       <section className="glass-card p-5 grid grid-cols-2 gap-5">
         <div>
-          <p className="text-sm font-semibold text-white">1. Start with your LinkedIn profile</p>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm font-semibold text-ink">1. Start with your LinkedIn profile</p>
+          <p className="text-xs text-muted mt-1">
             On your profile, choose “Save to PDF”, then drop the file below. It brings in your name, work history, education and skills.
           </p>
         </div>
         <div>
-          <p className="text-sm font-semibold text-white">2. Add what a profile doesn’t hold</p>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm font-semibold text-ink">2. Add what a profile doesn’t hold</p>
+          <p className="text-xs text-muted mt-1">
             Paste your notice period, work authorization and answers you reuse. They are saved in this browser and shared only with the AI provider you choose.
           </p>
         </div>
@@ -228,7 +228,7 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
         onDragLeave={() => setIsDragging(false)}
         onDrop={onDrop}
         className={`glass-card p-8 flex flex-col items-center justify-center gap-3 border-2 border-dashed transition-all cursor-pointer ${
-          isDragging ? 'border-indigo-400 bg-indigo-500/10' : 'border-white/15 hover:border-indigo-500/50'
+          isDragging ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/50'
         }`}
         onClick={() => document.getElementById('hub-file-input')?.click()}
       >
@@ -242,8 +242,8 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
         />
         <div className="text-4xl">📥</div>
         <div className="text-center">
-          <p className="text-sm font-semibold text-white">Drop Resumes, LinkedIn PDFs, Docs, or JSON Backups</p>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-sm font-semibold text-ink">Drop Resumes, LinkedIn PDFs, Docs, or JSON Backups</p>
+          <p className="text-xs text-muted mt-0.5">
             Supports multiple files at once (.pdf, .docx, .txt, .md, .json) — smart-merges without overwriting
           </p>
         </div>
@@ -253,8 +253,8 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
       <section className="glass-card p-6 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-200">Paste Any Info, Bio, or Q&As</h2>
-            <p className="text-xs text-slate-400">
+            <h2 className="text-sm font-semibold text-ink">Paste Any Info, Bio, or Q&As</h2>
+            <p className="text-xs text-muted">
               Paste your address, work authorization, visa status, project notes, or answers to common questions.
             </p>
           </div>
@@ -286,13 +286,13 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
       {/* Status */}
       {stage === 'parsing' && (
         <div className="glass-card p-4 flex items-center gap-3">
-          <div className="w-5 h-5 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin shrink-0" />
-          <p className="text-sm text-indigo-300">{stageMsg}</p>
+          <div className="w-5 h-5 rounded-full border-2 border-brand border-t-transparent animate-spin shrink-0" />
+          <p className="text-sm text-brand">{stageMsg}</p>
         </div>
       )}
       {stage === 'done' && (
-        <div className="glass-card p-4 border-emerald-500/30 bg-emerald-500/5 flex items-center justify-between gap-3">
-          <p className="text-sm text-emerald-300">✅ {stageMsg}</p>
+        <div className="glass-card p-4 border-ok/30 bg-ok/5 flex items-center justify-between gap-3">
+          <p className="text-sm text-ok">✅ {stageMsg}</p>
           {onNavigateToProfile && (
             <button onClick={onNavigateToProfile} className="btn-secondary text-xs">
               Review Super Info
@@ -301,35 +301,35 @@ export default function ImportHub({ onNavigateToProfile }: { onNavigateToProfile
         </div>
       )}
       {stage === 'error' && (
-        <div className="glass-card p-4 border-red-500/30 bg-red-500/5">
-          <p className="text-sm text-red-400">⚠️ {stageMsg}</p>
+        <div className="glass-card p-4 border-danger/30 bg-danger/5">
+          <p className="text-sm text-danger">⚠️ {stageMsg}</p>
         </div>
       )}
 
       {/* Imported Sources */}
       <section className="glass-card p-6 flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+          <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">
             Imported Sources ({sources.length})
           </h2>
         </div>
         {sources.length === 0 ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             No sources imported yet. Upload a file or paste notes above to build your Super Info.
           </p>
         ) : (
           <div className="flex flex-col gap-2">
             {sources.map((src) => (
-              <div key={src.id} className="flex items-center justify-between border border-white/8 rounded-xl px-4 py-2.5">
+              <div key={src.id} className="flex items-center justify-between border border-line rounded-xl px-4 py-2.5">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-white truncate">{src.name}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-medium text-ink truncate">{src.name}</p>
+                  <p className="text-xs text-muted">
                     {src.sourceType.toUpperCase()} · {src.charCount.toLocaleString()} chars · {new Date(src.importedAt).toLocaleDateString()}
                   </p>
                 </div>
                 <button
                   onClick={() => handleRemoveSource(src.id)}
-                  className="text-xs text-red-400 hover:text-red-300 shrink-0 ml-3"
+                  className="text-xs text-danger hover:text-danger shrink-0 ml-3"
                 >
                   Remove
                 </button>

@@ -74,16 +74,16 @@ export default function Outreach() {
   return (
     <div className="p-4 flex flex-col gap-4">
       <div>
-        <h2 className="text-sm font-semibold text-white">✉️ Hiring Manager Outreach</h2>
-        <p className="text-[11px] text-slate-400">Generate a personalized cold outreach template for recruiters or managers.</p>
+        <h2 className="text-sm font-semibold text-ink">✉️ Hiring Manager Outreach</h2>
+        <p className="text-[11px] text-muted">Generate a personalized cold outreach template for recruiters or managers.</p>
       </div>
 
       {/* Mode Switcher */}
-      <div className="flex gap-1.5 bg-white/5 p-1 rounded-lg border border-white/5">
+      <div className="flex gap-1.5 bg-soft p-1 rounded-lg border border-line">
         <button 
           onClick={() => { setMode('standard'); setDraft(''); }}
           className={`flex-1 text-[11px] py-1 font-semibold rounded-md transition-all ${
-            mode === 'standard' ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-400 hover:text-slate-300'
+            mode === 'standard' ? 'bg-brand text-on-brand' : 'text-muted hover:text-ink'
           }`}
         >
           ⚡ standard Pitch
@@ -91,7 +91,7 @@ export default function Outreach() {
         <button 
           onClick={() => { setMode('critique'); setDraft(''); }}
           className={`flex-1 text-[11px] py-1 font-semibold rounded-md transition-all ${
-            mode === 'critique' ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-400 hover:text-slate-300'
+            mode === 'critique' ? 'bg-brand text-on-brand' : 'text-muted hover:text-ink'
           }`}
         >
           🔬 Staff Value Critique
@@ -101,22 +101,22 @@ export default function Outreach() {
       {manager ? (
         <div className="glass-card p-3 flex flex-col gap-1 text-[11px]">
           <div className="flex justify-between items-start">
-            <span className="font-semibold text-white">{manager.name}</span>
+            <span className="font-semibold text-ink">{manager.name}</span>
             {manager.profileUrl && (
               <a 
                 href={manager.profileUrl} 
                 target="_blank" 
                 rel="noreferrer"
-                className="text-indigo-400 hover:underline font-medium"
+                className="text-brand hover:underline font-medium"
               >
                 LinkedIn Profile ↗
               </a>
             )}
           </div>
-          <span className="text-slate-400">{manager.title}</span>
+          <span className="text-muted">{manager.title}</span>
         </div>
       ) : (
-        <div className="text-[11px] text-slate-400 bg-white/5 border border-white/5 p-3 rounded-xl leading-relaxed">
+        <div className="text-[11px] text-muted bg-soft border border-line p-3 rounded-xl leading-relaxed">
           🔍 No hiring contact found on this page. You can still draft a message to the hiring team below.
         </div>
       )}
@@ -140,11 +140,11 @@ export default function Outreach() {
         >
           {loading ? (
             <div className="flex items-center gap-2">
-              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="w-3.5 h-3.5 border-2 border-on-brand border-t-transparent rounded-full animate-spin" />
               <span className="animate-pulse">
                 {mode === 'critique' ? 'Critiquing product stack…' : 'Drafting cold pitch…'}
               </span>
-              <span className="text-[10px] text-slate-400">({eta}s)</span>
+              <span className="text-[10px] text-muted">({eta}s)</span>
             </div>
           ) : (
             <span>
@@ -155,7 +155,7 @@ export default function Outreach() {
       )}
 
       {error && (
-        <div className="text-[10px] text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg p-2">
+        <div className="text-[10px] text-danger bg-danger/10 border border-danger/20 rounded-lg p-2">
           ❌ {error}
         </div>
       )}

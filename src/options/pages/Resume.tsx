@@ -109,8 +109,8 @@ export default function Resume() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-white mb-1">Resume Upload</h1>
-        <p className="text-sm text-slate-400">Upload your master PDF or Word resume. The AI will extract structured data into your profile.</p>
+        <h1 className="text-2xl font-bold text-ink mb-1">Resume Upload</h1>
+        <p className="text-sm text-muted">Upload your master PDF or Word resume. The AI will extract structured data into your profile.</p>
       </div>
 
       {/* Drop Zone */}
@@ -120,19 +120,19 @@ export default function Resume() {
         onDrop={onDrop}
         onClick={() => document.getElementById('resumeFile')?.click()}
         className={`glass-card p-10 flex flex-col items-center gap-3 cursor-pointer transition-all ${
-          isDragging ? 'border-indigo-500 bg-indigo-500/10' : 'hover:border-white/20 hover:bg-white/5'
+          isDragging ? 'border-brand bg-brand/10' : 'hover:border-brand/40 hover:bg-hover'
         }`}
       >
         <div className="text-4xl">{stage === 'parsing' ? '⚙️' : '📄'}</div>
         {stage === 'parsing' ? (
           <>
-            <div className="w-6 h-6 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-            <p className="text-sm text-indigo-300 animate-pulse text-center">{stageMsg}</p>
+            <div className="w-6 h-6 rounded-full border-2 border-brand border-t-transparent animate-spin" />
+            <p className="text-sm text-brand animate-pulse text-center">{stageMsg}</p>
           </>
         ) : (
           <>
-            <p className="text-sm font-semibold text-white">Drop your resume here</p>
-            <p className="text-xs text-slate-500">PDF, DOCX, or TXT · Max 10MB</p>
+            <p className="text-sm font-semibold text-ink">Drop your resume here</p>
+            <p className="text-xs text-muted">PDF, DOCX, or TXT · Max 10MB</p>
           </>
         )}
         <input id="resumeFile" type="file" accept=".pdf,.txt,.docx,.doc" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
@@ -140,12 +140,12 @@ export default function Resume() {
 
       {/* Status */}
       {stage === 'done' && (
-        <div className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3">
+        <div className="text-xs text-ok bg-ok/10 border border-ok/20 rounded-xl px-4 py-3">
           ✅ {stageMsg} Head to the <strong>Profile</strong> tab to review and edit the extracted data.
         </div>
       )}
       {stage === 'error' && (
-        <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
+        <div className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-xl px-4 py-3">
           ❌ {stageMsg}
         </div>
       )}
@@ -155,8 +155,8 @@ export default function Resume() {
         <div className="glass-card p-4 flex items-center gap-3">
           <div className="text-2xl">📎</div>
           <div>
-            <p className="text-sm font-medium text-white">{profile.resumeFileName}</p>
-            <p className="text-xs text-slate-400">Currently active resume</p>
+            <p className="text-sm font-medium text-ink">{profile.resumeFileName}</p>
+            <p className="text-xs text-muted">Currently active resume</p>
           </div>
         </div>
       )}

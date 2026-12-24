@@ -221,14 +221,14 @@ export default function Home() {
       </div>
 
       {pageRestricted && (
-        <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+        <div className="text-xs text-gold-ink bg-gold/10 border border-gold/20 rounded-xl px-3 py-2">
           {RESTRICTED_MSG}
         </div>
       )}
 
       {!hasProfile && (
         <div className="glass-card p-3 flex items-center justify-between gap-2">
-          <p className="text-xs text-slate-300">Import your resume, LinkedIn, or notes once to auto-fill everywhere.</p>
+          <p className="text-xs text-ink">Import your resume, LinkedIn, or notes once to auto-fill everywhere.</p>
           <button onClick={() => chrome.runtime.openOptionsPage()} className="btn-primary text-xs shrink-0">
             Import Data
           </button>
@@ -238,15 +238,15 @@ export default function Home() {
       {/* JD Preview (if on a job posting) */}
       {hasJD && currentJD && (
         <div className="glass-card p-3">
-          <p className="text-[10px] text-indigo-400 uppercase tracking-wider font-semibold mb-0.5">Detected Job Posting</p>
-          <p className="text-sm font-semibold text-white truncate">{currentJD.jobTitle || 'Unknown Role'}</p>
-          <p className="text-xs text-slate-400 truncate">{currentJD.company} {currentJD.location ? `· ${currentJD.location}` : ''}</p>
+          <p className="text-[10px] text-brand uppercase tracking-wider font-semibold mb-0.5">Detected Job Posting</p>
+          <p className="text-sm font-semibold text-ink truncate">{currentJD.jobTitle || 'Unknown Role'}</p>
+          <p className="text-xs text-muted truncate">{currentJD.company} {currentJD.location ? `· ${currentJD.location}` : ''}</p>
         </div>
       )}
 
       {/* Error Banner */}
       {(stageError || error) && (
-        <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
+        <div className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-xl px-3 py-2">
           {stageError || error}
         </div>
       )}
@@ -277,7 +277,7 @@ export default function Home() {
               ✨ Generate Cover Letter & Job Pack
             </button>
           )}
-          <button onClick={scanPage} className="text-xs text-slate-400 hover:text-slate-200 py-1">
+          <button onClick={scanPage} className="text-xs text-muted hover:text-ink py-1">
             🔄 Re-scan Page ({scannedFields.length} fields)
           </button>
         </div>
@@ -286,19 +286,19 @@ export default function Home() {
       {/* Stage: loading */}
       {stage === 'loading' && (
         <div className="flex flex-col items-center gap-3 py-6">
-          <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-          <p className="text-xs text-slate-400 text-center">{loadingMsg}</p>
+          <div className="w-8 h-8 rounded-full border-2 border-brand border-t-transparent animate-spin" />
+          <p className="text-xs text-muted text-center">{loadingMsg}</p>
         </div>
       )}
 
       {/* Stage: review */}
       {stage === 'review' && (
         <div className="flex flex-col gap-3">
-          <p className="text-xs text-slate-400 font-medium uppercase tracking-wide">Review Before Filling</p>
+          <p className="text-xs text-muted font-medium uppercase tracking-wide">Review Before Filling</p>
 
           {Object.keys(fieldMapping).length > 0 && (
             <div className="glass-card p-3 flex flex-col gap-2 max-h-60 overflow-auto">
-              <label className="text-xs text-slate-400">
+              <label className="text-xs text-muted">
                 Mapped Fields ({Object.keys(fieldMapping).length}){aiKeys.size > 0 ? ` · ${aiKeys.size} written by AI` : ''}
               </label>
               {Object.entries(fieldMapping).map(([k, val]) => {
@@ -306,11 +306,11 @@ export default function Home() {
                 return (
                   <div key={k} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-slate-400 truncate">{fieldMeta?.label || k}</span>
+                      <span className="text-[11px] text-muted truncate">{fieldMeta?.label || k}</span>
                       {aiKeys.has(k) ? (
-                        <span className="shrink-0 text-[10px] font-semibold text-amber-300">AI draft, please check</span>
+                        <span className="shrink-0 text-[10px] font-semibold text-gold-ink">AI draft, please check</span>
                       ) : (
-                        <span className="shrink-0 text-[10px] font-semibold text-emerald-400">From your info</span>
+                        <span className="shrink-0 text-[10px] font-semibold text-ok">From your info</span>
                       )}
                     </div>
                     <input
@@ -327,7 +327,7 @@ export default function Home() {
           {editableContent && (
             <>
               <div className="glass-card p-3 flex flex-col gap-2">
-                <label className="text-xs text-slate-400">Cover Letter</label>
+                <label className="text-xs text-muted">Cover Letter</label>
                 <textarea
                   className="input-field text-xs resize-none"
                   rows={5}
@@ -336,7 +336,7 @@ export default function Home() {
                 />
               </div>
               <div className="glass-card p-3 flex flex-col gap-2">
-                <label className="text-xs text-slate-400">Tailored Summary</label>
+                <label className="text-xs text-muted">Tailored Summary</label>
                 <textarea
                   className="input-field text-xs resize-none"
                   rows={2}
@@ -357,7 +357,7 @@ export default function Home() {
               </button>
             )}
           </div>
-          <button onClick={() => setStage('idle')} className="text-xs text-slate-500 hover:text-slate-300">
+          <button onClick={() => setStage('idle')} className="text-xs text-muted hover:text-ink">
             ← Back
           </button>
         </div>
@@ -367,9 +367,9 @@ export default function Home() {
       {stage === 'done' && (
         <div className="flex flex-col items-center gap-3 py-4">
           <div className="text-3xl">✅</div>
-          <p className="text-sm font-semibold text-white">Form Filled!</p>
+          <p className="text-sm font-semibold text-ink">Form Filled!</p>
           {fillResult && (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted">
               Filled {fillResult.filled} of {fillResult.total} detected fields
             </p>
           )}
@@ -390,7 +390,7 @@ export default function Home() {
 function StatusChip({ ok, label }: { ok: boolean; label: string }) {
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
-      ok ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700/60 text-slate-400'
+      ok ? 'bg-ok/15 text-ok' : 'bg-soft text-muted'
     }`}>
       {ok ? '✓' : '·'} {label}
     </span>

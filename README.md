@@ -21,6 +21,8 @@ Applications also ask for things a profile doesn't hold: notice period, right to
 
 AutoApply never presses submit. The full case, including rollout and open questions, is in [docs/PITCH.md](docs/PITCH.md).
 
+![Import Hub, starting from a LinkedIn profile](docs/images/import.png)
+
 ## Try it
 
 You need Node.js and Chrome.
@@ -63,6 +65,8 @@ Instant Fill needs no API key. Importing a PDF or notes does. A JSON backup impo
 | Content script | `src/content` | Reads the form and types the answers |
 | Background | `src/background` | Calls the AI provider you chose |
 | Options pages | `src/options` | Import, profile, tracker and settings |
+
+The light theme lives in `src/index.css` as colour tokens. It is meant to feel at home beside LinkedIn while keeping AutoApply's own logo and its "Concept" label.
 
 ```bash
 npm test        # unit tests
