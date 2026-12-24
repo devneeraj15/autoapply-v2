@@ -1,32 +1,36 @@
-# React + TypeScript + Vite
+# AutoApply
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A Chrome extension that fills job applications and other web forms from details you save once. You review and submit every form yourself.
 
-Currently, two official plugins are available:
+- **Instant Fill:** fills standard fields and your saved answers on your device, with no AI and no key.
+- **Smart Fill (optional):** answers open-ended questions with your own OpenAI, Anthropic, Gemini or Groq key, or a local Ollama model.
+- **Import:** add details from a resume (PDF, DOCX or text), a LinkedIn PDF export or notes, using your own AI key. JSON backups import without one.
+- **Resume builder and job tracker** are included.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+AutoApply has no servers or accounts. Your details stay in your browser unless you use an AI feature or fill a form. See the [privacy policy](PRIVACY.md).
 
-## React Compiler
+## Install
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. Download the `autoapply-v….zip` file from the [latest release](https://github.com/devneeraj15/autoapply-v2/releases/latest) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped folder. Keep that folder, because Chrome runs the extension from it.
 
-## Expanding the Oxlint configuration
+This works in Chrome, Edge, Brave and other Chromium browsers on a computer. Versions installed this way don't update automatically.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Use
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+1. Click the AutoApply icon, open **Super Info**, and type in your details, or import them.
+2. Open a form, click the icon, and choose **Instant Fill**.
+3. Check the answers, then submit the form yourself.
+
+AutoApply can't run on browser pages such as `chrome://` or the Chrome Web Store.
+
+## Develop
+
+```bash
+npm install
+npm test
+npm run build   # load the dist/ folder as an unpacked extension
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+AutoApply is an independent project and isn't affiliated with LinkedIn or any job site.
