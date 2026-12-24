@@ -15,23 +15,23 @@ export default function PopupApp() {
   if (isLoading) {
     return (
       <div className="w-[400px] min-h-[300px] flex items-center justify-center">
-        <div className="w-6 h-6 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
+        <div className="w-6 h-6 rounded-full border-2 border-brand border-t-transparent animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="w-[420px] bg-[#0f0f1a] text-slate-200 min-h-[480px] flex flex-col">
+    <div className="w-[420px] bg-canvas text-ink min-h-[480px] flex flex-col">
       {/* Header */}
-      <div className="px-4 pt-4 pb-3 flex items-center justify-between border-b border-white/8">
+      <div className="px-4 pt-4 pb-3 flex items-center justify-between border-b border-line border-t-[3px] border-t-gold bg-surface">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-sm font-bold">⚡</div>
-          <span className="font-bold text-white text-sm">AutoApply</span>
-          <span className="text-xs text-slate-500">v2</span>
+          <img src="/icons/icon128.png" alt="" className="w-7 h-7" />
+          <span className="font-bold text-ink text-sm">AutoApply</span>
+          <span className="text-[10px] font-medium text-gold-ink bg-gold/10 border border-gold/25 rounded-full px-2 py-0.5">Concept for LinkedIn Premium</span>
         </div>
         <button
           onClick={() => chrome.runtime.openOptionsPage()}
-          className="text-slate-400 hover:text-white transition-colors text-xs"
+          className="text-muted hover:text-ink transition-colors text-xs"
           title="Open Super Info & Import Hub"
         >
           🧠 Super Info
@@ -39,15 +39,15 @@ export default function PopupApp() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-white/8 px-4">
+      <div className="flex border-b border-line px-4 bg-surface">
         {(['apply', 'outreach', 'tracker'] as Tab[]).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`py-2.5 px-3 text-xs font-semibold capitalize transition-colors border-b-2 -mb-px ${
               activeTab === tab
-                ? 'border-indigo-500 text-indigo-400'
-                : 'border-transparent text-slate-500 hover:text-slate-300'
+                ? 'border-brand text-brand'
+                : 'border-transparent text-muted hover:text-ink'
             }`}
           >
             {tab === 'apply' ? '⚡ Auto-Fill' : tab === 'outreach' ? '✉️ Outreach' : '📋 Tracker'}

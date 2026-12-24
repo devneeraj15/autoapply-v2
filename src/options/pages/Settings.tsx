@@ -23,26 +23,7 @@ export default function Settings() {
   const [showKey, setShowKey] = useState(false);
   const [titleInput, setTitleInput] = useState('');
   const [locInput, setLocInput] = useState('');
-  const [cookieVal, setCookieVal] = useState('');
-  const [fetchingCookie, setFetchingCookie] = useState(false);
-  const [cookieError, setCookieError] = useState('');
-  const [cookieCopied, setCookieCopied] = useState(false);
   const [keyTest, setKeyTest] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' });
-
-  async function fetchCookie() {
-    setFetchingCookie(true);
-    setCookieError('');
-    try {
-      const res = await chrome.runtime.sendMessage({ type: 'GET_LINKEDIN_COOKIE' });
-      if (!res.success) throw new Error(res.error);
-      setCookieVal(res.data.cookieValue);
-    } catch (e: any) {
-      setCookieError(e.message || String(e));
-      setCookieVal('');
-    } finally {
-      setFetchingCookie(false);
-    }
-  }
 
   async function handleTestKey() {
     setKeyTest({ status: 'testing', message: '' });
@@ -81,13 +62,13 @@ export default function Settings() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-white mb-1">Settings</h1>
-        <p className="text-sm text-slate-400">Configure your AI provider and job search preferences.</p>
+        <h1 className="text-2xl font-bold text-ink mb-1">Settings</h1>
+        <p className="text-sm text-muted">Configure your AI provider and job search preferences.</p>
       </div>
 
       {/* AI Provider */}
       <section className="glass-card p-6 flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-white">🤖 AI Provider</h2>
+        <h2 className="text-base font-semibold text-ink">🤖 AI Provider</h2>
 
         <div className="grid grid-cols-5 gap-2">
           {PROVIDERS.map((p) => (
@@ -96,8 +77,8 @@ export default function Settings() {
               onClick={() => { setForm((f) => ({ ...f, aiProvider: p.value })); setKeyTest({ status: 'idle', message: '' }); }}
               className={`py-2.5 px-2 rounded-xl border text-sm font-medium transition-all flex flex-col items-center justify-center text-center ${
                 form.aiProvider === p.value
-                  ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
-                  : 'border-white/10 text-slate-400 hover:border-white/20'
+                  ? 'border-brand bg-brand/10 text-brand'
+                  : 'border-line text-muted hover:border-brand/40'
               }`}
             >
               <div className="font-semibold text-xs">{p.label}</div>
@@ -108,7 +89,7 @@ export default function Settings() {
 
         {form.aiProvider !== 'ollama' ? (
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-medium">API Key</label>
+            <label className="text-xs text-muted font-medium">API Key</label>
             <div className="relative">
               <input
                 type={showKey ? 'text' : 'password'}
@@ -119,17 +100,17 @@ export default function Settings() {
               />
               <button
                 onClick={() => setShowKey(!showKey)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink text-xs"
               >
                 {showKey ? '🙈' : '👁️'}
               </button>
             </div>
-            <p className="text-xs text-slate-500">Stored locally in your browser — never sent to any server except the selected AI provider.</p>
+            <p className="text-xs text-muted">Stored locally in your browser — never sent to any server except the selected AI provider.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-slate-400 font-medium">Ollama URL</label>
+              <label className="text-xs text-muted font-medium">Ollama URL</label>
               <input
                 type="text"
                 className="input-field"
@@ -139,7 +120,7 @@ export default function Settings() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-slate-400 font-medium">Local Model Name</label>
+              <label className="text-xs text-muted font-medium">Local Model Name</label>
               <input
                 type="text"
                 className="input-field"
@@ -155,22 +136,22 @@ export default function Settings() {
           <button
             onClick={handleTestKey}
             disabled={keyTest.status === 'testing' || (form.aiProvider !== 'ollama' && !form.apiKey.trim())}
-            className="px-4 py-2 rounded-xl border border-indigo-500/40 text-indigo-300 text-sm font-medium hover:bg-indigo-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-4 py-2 rounded-xl border border-brand/40 text-brand text-sm font-medium hover:bg-brand/10 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {keyTest.status === 'testing' ? 'Testing…' : form.aiProvider === 'ollama' ? '🔌 Test Connection' : '🔑 Test Key'}
           </button>
-          {keyTest.status === 'ok' && <span className="text-xs text-emerald-400">✓ {keyTest.message}</span>}
-          {keyTest.status === 'error' && <span className="text-xs text-red-400 break-all">✗ {keyTest.message}</span>}
+          {keyTest.status === 'ok' && <span className="text-xs text-ok">✓ {keyTest.message}</span>}
+          {keyTest.status === 'error' && <span className="text-xs text-danger break-all">✗ {keyTest.message}</span>}
         </div>
       </section>
 
       {/* Target Preferences */}
       <section className="glass-card p-6 flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-white">🎯 Target Preferences</h2>
-        <p className="text-xs text-slate-400">The AI uses these as context when generating cover letters and answering form questions.</p>
+        <h2 className="text-base font-semibold text-ink">🎯 Target Preferences</h2>
+        <p className="text-xs text-muted">The AI uses these as context when generating cover letters and answering form questions.</p>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs text-slate-400 font-medium">Target Job Titles</label>
+          <label className="text-xs text-muted font-medium">Target Job Titles</label>
           <div className="flex gap-2">
             <input
               className="input-field flex-1"
@@ -191,7 +172,7 @@ export default function Settings() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs text-slate-400 font-medium">Target Locations</label>
+          <label className="text-xs text-muted font-medium">Target Locations</label>
           <div className="flex gap-2">
             <input
               className="input-field flex-1"
@@ -213,7 +194,7 @@ export default function Settings() {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-medium">Target Salary</label>
+            <label className="text-xs text-muted font-medium">Target Salary</label>
             <input
               type="number"
               className="input-field"
@@ -223,7 +204,7 @@ export default function Settings() {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-medium">Currency</label>
+            <label className="text-xs text-muted font-medium">Currency</label>
             <select
               className="input-field"
               value={form.targetCurrency}
@@ -237,7 +218,7 @@ export default function Settings() {
 
       {/* Behavior */}
       <section className="glass-card p-6 flex flex-col gap-3">
-        <h2 className="text-base font-semibold text-white">🛠️ Behavior</h2>
+        <h2 className="text-base font-semibold text-ink">🛠️ Behavior</h2>
         {[
           { key: 'autoScrapeJD', label: 'Auto-detect job description on page open' },
           { key: 'showHumanFallback', label: 'Always show AI answers for review before injecting' },
@@ -246,59 +227,16 @@ export default function Settings() {
             <div
               onClick={() => setForm((f) => ({ ...f, [key]: !f[key as keyof AppSettings] }))}
               className={`w-10 h-5 rounded-full transition-colors flex items-center px-0.5 ${
-                form[key as keyof AppSettings] ? 'bg-indigo-500' : 'bg-white/10'
+                form[key as keyof AppSettings] ? 'bg-brand' : 'bg-soft'
               }`}
             >
               <div className={`w-4 h-4 bg-white rounded-full transition-transform shadow ${
                 form[key as keyof AppSettings] ? 'translate-x-5' : 'translate-x-0'
               }`} />
             </div>
-            <span className="text-sm text-slate-300">{label}</span>
+            <span className="text-sm text-ink">{label}</span>
           </label>
         ))}
-      </section>
-
-      {/* Developer Utilities */}
-      <section className="glass-card p-6 flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-white">🔗 LinkedIn Developer Utilities</h2>
-        <p className="text-xs text-slate-400">
-          Extract session cookies/tokens from your active LinkedIn login session for custom scraping or external automation scripts.
-        </p>
-
-        <div className="flex flex-col gap-2.5">
-          <label className="text-xs text-slate-400 font-medium">LinkedIn Session Cookie (li_at)</label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              readOnly
-              className="input-field flex-1 font-mono text-[11px] bg-slate-900 border-white/5 text-slate-300"
-              placeholder="Click fetch to read session token..."
-              value={cookieVal}
-            />
-            <button
-              onClick={fetchCookie}
-              disabled={fetchingCookie}
-              className="btn-secondary text-xs px-4 flex items-center justify-center min-w-24"
-            >
-              {fetchingCookie ? 'Reading...' : 'Fetch Token'}
-            </button>
-          </div>
-          {cookieError && (
-            <p className="text-[10px] text-red-400">⚠️ {cookieError}</p>
-          )}
-          {cookieVal && (
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(cookieVal);
-                setCookieCopied(true);
-                setTimeout(() => setCookieCopied(false), 2000);
-              }}
-              className="btn-secondary text-[11px] self-start py-1 px-3"
-            >
-              {cookieCopied ? '✅ Copied!' : '📋 Copy Cookie'}
-            </button>
-          )}
-        </div>
       </section>
 
       <button onClick={handleSave} className="btn-primary self-start px-8">

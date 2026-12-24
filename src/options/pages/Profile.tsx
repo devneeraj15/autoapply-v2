@@ -85,8 +85,8 @@ export default function Profile() {
     <div className="flex flex-col gap-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Super Info</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-ink mb-1">Super Info</h1>
+          <p className="text-sm text-muted">
             Your single source of truth for every job application and web form.
           </p>
         </div>
@@ -97,7 +97,7 @@ export default function Profile() {
 
       {/* Personal & Contact Info */}
       <section className="glass-card p-6 flex flex-col gap-4">
-        <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Identity & Contact</h2>
+        <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Identity & Contact</h2>
         <div className="grid grid-cols-2 gap-3">
           {(
             [
@@ -113,7 +113,7 @@ export default function Profile() {
             ] as [keyof UserProfile, string][]
           ).map(([k, label]) => (
             <div key={k} className={k === 'headline' ? 'col-span-2' : ''}>
-              <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+              <label className="text-xs text-muted mb-1 block">{label}</label>
               <input
                 className="input-field"
                 value={(form[k] as string) || ''}
@@ -127,7 +127,7 @@ export default function Profile() {
 
       {/* Full Address */}
       <section className="glass-card p-6 flex flex-col gap-4">
-        <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Address</h2>
+        <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Address</h2>
         <div className="grid grid-cols-2 gap-3">
           {(
             [
@@ -140,7 +140,7 @@ export default function Profile() {
             ] as [keyof UserProfile, string, boolean][]
           ).map(([k, label, full]) => (
             <div key={k} className={full ? 'col-span-2' : ''}>
-              <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+              <label className="text-xs text-muted mb-1 block">{label}</label>
               <input
                 className="input-field"
                 value={(form[k] as string) || ''}
@@ -154,7 +154,7 @@ export default function Profile() {
 
       {/* Links */}
       <section className="glass-card p-6 flex flex-col gap-4">
-        <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Links & Socials</h2>
+        <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Links & Socials</h2>
         <div className="grid grid-cols-2 gap-3">
           {(
             [
@@ -166,7 +166,7 @@ export default function Profile() {
             ] as [keyof UserProfile, string][]
           ).map(([k, label]) => (
             <div key={k} className={k === 'linkedin' ? 'col-span-2' : ''}>
-              <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+              <label className="text-xs text-muted mb-1 block">{label}</label>
               <input
                 className="input-field"
                 value={(form[k] as string) || ''}
@@ -180,7 +180,7 @@ export default function Profile() {
 
       {/* Work Authorization & Job Logistics */}
       <section className="glass-card p-6 flex flex-col gap-4">
-        <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Work Authorization & Logistics</h2>
+        <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Work Authorization & Logistics</h2>
         <div className="grid grid-cols-2 gap-3">
           {(
             [
@@ -194,7 +194,7 @@ export default function Profile() {
             ] as [keyof UserProfile, string][]
           ).map(([k, label]) => (
             <div key={k}>
-              <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+              <label className="text-xs text-muted mb-1 block">{label}</label>
               <input
                 className="input-field"
                 value={(form[k] as string) || ''}
@@ -208,7 +208,7 @@ export default function Profile() {
 
       {/* Summary */}
       <section className="glass-card p-6 flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Professional Summary / Bio</h2>
+        <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Professional Summary / Bio</h2>
         <textarea
           className="input-field resize-none"
           rows={4}
@@ -220,7 +220,7 @@ export default function Profile() {
 
       {/* Skills */}
       <section className="glass-card p-6 flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Skills</h2>
+        <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Skills</h2>
         <div className="flex gap-2">
           <input
             className="input-field flex-1"
@@ -248,18 +248,18 @@ export default function Profile() {
       <section className="glass-card p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Reusable Q&A Bank</h2>
-            <p className="text-xs text-slate-500">Save answers to common questions so you never type them twice.</p>
+            <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Reusable Q&A Bank</h2>
+            <p className="text-xs text-muted">Save answers to common questions so you never type them twice.</p>
           </div>
           <button onClick={addQA} className="btn-secondary text-xs">+ Add Q&A</button>
         </div>
         {(form.customQA || []).map((qa, i) => (
-          <div key={qa.id} className="border border-white/8 rounded-xl p-4 flex flex-col gap-2.5">
+          <div key={qa.id} className="border border-line rounded-xl p-4 flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-400 font-medium">Q&A {i + 1}</span>
+              <span className="text-xs text-muted font-medium">Q&A {i + 1}</span>
               <button
                 onClick={() => set('customQA', (form.customQA || []).filter((_, j) => j !== i))}
-                className="text-xs text-red-400 hover:text-red-300"
+                className="text-xs text-danger hover:text-danger"
               >
                 Remove
               </button>
@@ -280,15 +280,15 @@ export default function Profile() {
           </div>
         ))}
         {(!form.customQA || form.customQA.length === 0) && (
-          <p className="text-xs text-slate-500">No saved Q&As yet. Add common questions or paste them in the Import Hub.</p>
+          <p className="text-xs text-muted">No saved Q&As yet. Add common questions or paste them in the Import Hub.</p>
         )}
       </section>
 
       {/* Custom Facts (Key-Value) */}
       <section className="glass-card p-6 flex flex-col gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Custom Facts</h2>
-          <p className="text-xs text-slate-500">Any extra field-value pair (e.g. "Driver's License": "Yes", "Security Clearance": "None").</p>
+          <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Custom Facts</h2>
+          <p className="text-xs text-muted">Any extra field-value pair (e.g. "Driver's License": "Yes", "Security Clearance": "None").</p>
         </div>
         <div className="flex gap-2">
           <input
@@ -308,9 +308,9 @@ export default function Profile() {
         </div>
         <div className="flex flex-col gap-1.5">
           {Object.entries(form.customFields || {}).map(([k, v]) => (
-            <div key={k} className="flex items-center justify-between border border-white/8 rounded-lg px-3 py-1.5 text-xs">
-              <span><strong className="text-slate-300">{k}:</strong> <span className="text-slate-400">{v}</span></span>
-              <button onClick={() => removeCustomField(k)} className="text-red-400 hover:text-red-300">✕</button>
+            <div key={k} className="flex items-center justify-between border border-line rounded-lg px-3 py-1.5 text-xs">
+              <span><strong className="text-ink">{k}:</strong> <span className="text-muted">{v}</span></span>
+              <button onClick={() => removeCustomField(k)} className="text-danger hover:text-danger">✕</button>
             </div>
           ))}
         </div>
@@ -319,51 +319,51 @@ export default function Profile() {
       {/* Experience */}
       <section className="glass-card p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Experience</h2>
+          <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Experience</h2>
           <button onClick={addExp} className="btn-secondary text-xs">+ Add</button>
         </div>
         {form.experience.map((exp, i) => (
-          <div key={exp.id} className="border border-white/8 rounded-xl p-4 flex flex-col gap-3">
+          <div key={exp.id} className="border border-line rounded-xl p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-400 font-medium">Entry {i + 1}</span>
-              <button onClick={() => set('experience', form.experience.filter((_, j) => j !== i))} className="text-xs text-red-400 hover:text-red-300">Remove</button>
+              <span className="text-xs text-muted font-medium">Entry {i + 1}</span>
+              <button onClick={() => set('experience', form.experience.filter((_, j) => j !== i))} className="text-xs text-danger hover:text-danger">Remove</button>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="text-xs text-slate-400 mb-1 block">Job Title</label><input className="input-field" value={exp.title} onChange={(e) => updateExp(i, 'title', e.target.value)} /></div>
-              <div><label className="text-xs text-slate-400 mb-1 block">Company</label><input className="input-field" value={exp.company} onChange={(e) => updateExp(i, 'company', e.target.value)} /></div>
-              <div><label className="text-xs text-slate-400 mb-1 block">Start (YYYY-MM)</label><input className="input-field" value={exp.startDate} onChange={(e) => updateExp(i, 'startDate', e.target.value)} /></div>
-              <div><label className="text-xs text-slate-400 mb-1 block">End (or leave blank)</label><input className="input-field" value={exp.endDate ?? ''} placeholder="Present" onChange={(e) => updateExp(i, 'endDate', e.target.value || null)} /></div>
+              <div><label className="text-xs text-muted mb-1 block">Job Title</label><input className="input-field" value={exp.title} onChange={(e) => updateExp(i, 'title', e.target.value)} /></div>
+              <div><label className="text-xs text-muted mb-1 block">Company</label><input className="input-field" value={exp.company} onChange={(e) => updateExp(i, 'company', e.target.value)} /></div>
+              <div><label className="text-xs text-muted mb-1 block">Start (YYYY-MM)</label><input className="input-field" value={exp.startDate} onChange={(e) => updateExp(i, 'startDate', e.target.value)} /></div>
+              <div><label className="text-xs text-muted mb-1 block">End (or leave blank)</label><input className="input-field" value={exp.endDate ?? ''} placeholder="Present" onChange={(e) => updateExp(i, 'endDate', e.target.value || null)} /></div>
             </div>
-            <div><label className="text-xs text-slate-400 mb-1 block">Description / Bullet Points</label>
+            <div><label className="text-xs text-muted mb-1 block">Description / Bullet Points</label>
               <textarea className="input-field resize-none" rows={3} value={exp.description} onChange={(e) => updateExp(i, 'description', e.target.value)} />
             </div>
           </div>
         ))}
-        {form.experience.length === 0 && <p className="text-xs text-slate-500">No experience entries. Import a resume or add manually.</p>}
+        {form.experience.length === 0 && <p className="text-xs text-muted">No experience entries. Import a resume or add manually.</p>}
       </section>
 
       {/* Education */}
       <section className="glass-card p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Education</h2>
+          <h2 className="text-sm font-semibold text-ink uppercase tracking-wider">Education</h2>
           <button onClick={addEdu} className="btn-secondary text-xs">+ Add</button>
         </div>
         {form.education.map((edu, i) => (
-          <div key={edu.id} className="border border-white/8 rounded-xl p-4 flex flex-col gap-3">
+          <div key={edu.id} className="border border-line rounded-xl p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-400 font-medium">Entry {i + 1}</span>
-              <button onClick={() => set('education', form.education.filter((_, j) => j !== i))} className="text-xs text-red-400 hover:text-red-300">Remove</button>
+              <span className="text-xs text-muted font-medium">Entry {i + 1}</span>
+              <button onClick={() => set('education', form.education.filter((_, j) => j !== i))} className="text-xs text-danger hover:text-danger">Remove</button>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2"><label className="text-xs text-slate-400 mb-1 block">Institution</label><input className="input-field" value={edu.institution} onChange={(e) => updateEdu(i, 'institution', e.target.value)} /></div>
-              <div><label className="text-xs text-slate-400 mb-1 block">Degree</label><input className="input-field" value={edu.degree} onChange={(e) => updateEdu(i, 'degree', e.target.value)} /></div>
-              <div><label className="text-xs text-slate-400 mb-1 block">Field / Major</label><input className="input-field" value={edu.field} onChange={(e) => updateEdu(i, 'field', e.target.value)} /></div>
-              <div><label className="text-xs text-slate-400 mb-1 block">Start Year</label><input type="number" className="input-field" value={edu.startYear || ''} onChange={(e) => updateEdu(i, 'startYear', Number(e.target.value))} /></div>
-              <div><label className="text-xs text-slate-400 mb-1 block">End Year</label><input type="number" className="input-field" value={edu.endYear ?? ''} placeholder="Present" onChange={(e) => updateEdu(i, 'endYear', e.target.value ? Number(e.target.value) : null)} /></div>
+              <div className="col-span-2"><label className="text-xs text-muted mb-1 block">Institution</label><input className="input-field" value={edu.institution} onChange={(e) => updateEdu(i, 'institution', e.target.value)} /></div>
+              <div><label className="text-xs text-muted mb-1 block">Degree</label><input className="input-field" value={edu.degree} onChange={(e) => updateEdu(i, 'degree', e.target.value)} /></div>
+              <div><label className="text-xs text-muted mb-1 block">Field / Major</label><input className="input-field" value={edu.field} onChange={(e) => updateEdu(i, 'field', e.target.value)} /></div>
+              <div><label className="text-xs text-muted mb-1 block">Start Year</label><input type="number" className="input-field" value={edu.startYear || ''} onChange={(e) => updateEdu(i, 'startYear', Number(e.target.value))} /></div>
+              <div><label className="text-xs text-muted mb-1 block">End Year</label><input type="number" className="input-field" value={edu.endYear ?? ''} placeholder="Present" onChange={(e) => updateEdu(i, 'endYear', e.target.value ? Number(e.target.value) : null)} /></div>
             </div>
           </div>
         ))}
-        {form.education.length === 0 && <p className="text-xs text-slate-500">No education entries. Import a resume or add manually.</p>}
+        {form.education.length === 0 && <p className="text-xs text-muted">No education entries. Import a resume or add manually.</p>}
       </section>
 
       <button onClick={handleSave} className="btn-primary self-start px-8">

@@ -152,12 +152,12 @@ export default function LinkedInPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-white mb-1">LinkedIn Profile Auditor</h1>
-        <p className="text-sm text-slate-400">Import your LinkedIn Profile PDF. The AI will audit your profile, finding missing accomplishments, skills, and projects to add.</p>
+        <h1 className="text-2xl font-bold text-ink mb-1">LinkedIn Profile Auditor</h1>
+        <p className="text-sm text-muted">Import your LinkedIn Profile PDF. The AI will audit your profile, finding missing accomplishments, skills, and projects to add.</p>
       </div>
 
       {linkedInAuditStage === 'idle' && (
-        <div className="bg-indigo-500/10 border border-indigo-500/20 p-4 rounded-xl text-xs text-indigo-300 leading-relaxed">
+        <div className="bg-brand/10 border border-brand/20 p-4 rounded-xl text-xs text-brand leading-relaxed">
           💡 <strong>How to download:</strong> Go to your LinkedIn Profile page → Click the <strong>"More"</strong> button (below your headline) → Select <strong>"Save to PDF"</strong>. Drop that PDF file here.
         </div>
       )}
@@ -170,22 +170,22 @@ export default function LinkedInPage() {
           onDrop={onDrop}
           onClick={() => document.getElementById('liFile')?.click()}
           className={`glass-card p-10 flex flex-col items-center gap-3 cursor-pointer transition-all ${
-            isDragging ? 'border-indigo-500 bg-indigo-500/10' : 'hover:border-white/20 hover:bg-white/5'
+            isDragging ? 'border-brand bg-brand/10' : 'hover:border-brand/40 hover:bg-hover'
           }`}
         >
           <div className="text-4xl">{linkedInAuditStage === 'parsing' ? '⚙️' : '🔗'}</div>
           {linkedInAuditStage === 'parsing' ? (
             <>
-              <div className="w-6 h-6 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-              <p className="text-sm text-indigo-300 animate-pulse text-center">{linkedInAuditMsg}</p>
-              <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
+              <div className="w-6 h-6 rounded-full border-2 border-brand border-t-transparent animate-spin" />
+              <p className="text-sm text-brand animate-pulse text-center">{linkedInAuditMsg}</p>
+              <p className="text-[11px] text-muted font-semibold uppercase tracking-wider">
                 ETA: ~{linkedInSecondsRemaining}s remaining
               </p>
             </>
           ) : (
             <>
-              <p className="text-sm font-semibold text-white">Drop your LinkedIn Profile PDF here</p>
-              <p className="text-xs text-slate-500">PDF only · Max 10MB</p>
+              <p className="text-sm font-semibold text-ink">Drop your LinkedIn Profile PDF here</p>
+              <p className="text-xs text-muted">PDF only · Max 10MB</p>
             </>
           )}
           <input id="liFile" type="file" accept=".pdf" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
@@ -193,13 +193,13 @@ export default function LinkedInPage() {
       )}
 
       {linkedInAuditStage === 'error' && (
-        <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
+        <div className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-xl px-4 py-3">
           ❌ {linkedInAuditMsg}
         </div>
       )}
 
       {linkedInAuditStage === 'done' && (
-        <div className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3">
+        <div className="text-xs text-ok bg-ok/10 border border-ok/20 rounded-xl px-4 py-3">
           ✅ {linkedInAuditMsg} Check the <strong>Profile</strong> tab to view your updated dashboard.
         </div>
       )}
@@ -208,22 +208,22 @@ export default function LinkedInPage() {
       {linkedInAuditStage === 'diff' && linkedInSuggestions && (
         <div className="flex flex-col gap-4">
           <div className="glass-card p-6 flex flex-col gap-4">
-            <h2 className="text-base font-semibold text-white">👀 Audit Review Suggestions</h2>
-            <p className="text-xs text-slate-400">Review the differences the AI extracted from LinkedIn to merge into your current profile:</p>
+            <h2 className="text-base font-semibold text-ink">👀 Audit Review Suggestions</h2>
+            <p className="text-xs text-muted">Review the differences the AI extracted from LinkedIn to merge into your current profile:</p>
 
             {linkedInSuggestions.summary && (
-              <div className="flex flex-col gap-1 border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold text-indigo-400">Summary Suggestion</span>
-                <p className="text-xs text-slate-300 bg-white/5 p-2.5 rounded-lg leading-relaxed">{linkedInSuggestions.summary}</p>
+              <div className="flex flex-col gap-1 border-b border-line pb-3">
+                <span className="text-xs font-semibold text-brand">Summary Suggestion</span>
+                <p className="text-xs text-ink bg-soft p-2.5 rounded-lg leading-relaxed">{linkedInSuggestions.summary}</p>
               </div>
             )}
 
             {linkedInSuggestions.skills && linkedInSuggestions.skills.length > 0 && (
-              <div className="flex flex-col gap-1 border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold text-indigo-400">Suggested Skills to Add</span>
+              <div className="flex flex-col gap-1 border-b border-line pb-3">
+                <span className="text-xs font-semibold text-brand">Suggested Skills to Add</span>
                 <div className="flex flex-wrap gap-1.5 mt-1">
                   {linkedInSuggestions.skills.map((s, i) => (
-                    <span key={i} className="text-[10px] font-medium bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-500/25">
+                    <span key={i} className="text-[10px] font-medium bg-ok/10 text-ok px-2 py-0.5 rounded-md border border-ok/25">
                       + {s}
                     </span>
                   ))}
@@ -232,17 +232,17 @@ export default function LinkedInPage() {
             )}
 
             {linkedInSuggestions.experience && linkedInSuggestions.experience.length > 0 && (
-              <div className="flex flex-col gap-2 border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold text-indigo-400">Suggested Experience Experience Additions</span>
+              <div className="flex flex-col gap-2 border-b border-line pb-3">
+                <span className="text-xs font-semibold text-brand">Suggested Experience Experience Additions</span>
                 <div className="flex flex-col gap-3">
                   {linkedInSuggestions.experience.map((e, i) => (
-                    <div key={i} className="bg-white/5 p-3 rounded-lg border border-white/5 flex flex-col gap-1">
+                    <div key={i} className="bg-soft p-3 rounded-lg border border-line flex flex-col gap-1">
                       <div className="flex justify-between text-xs">
-                        <span className="font-semibold text-white">{e.title}</span>
-                        <span className="text-slate-400">{e.startDate} - {e.endDate || 'Present'}</span>
+                        <span className="font-semibold text-ink">{e.title}</span>
+                        <span className="text-muted">{e.startDate} - {e.endDate || 'Present'}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-medium">{e.company}</span>
-                      <p className="text-[11px] text-slate-300 whitespace-pre-line mt-1.5 leading-relaxed">{e.description}</p>
+                      <span className="text-[10px] text-muted font-medium">{e.company}</span>
+                      <p className="text-[11px] text-ink whitespace-pre-line mt-1.5 leading-relaxed">{e.description}</p>
                     </div>
                   ))}
                 </div>

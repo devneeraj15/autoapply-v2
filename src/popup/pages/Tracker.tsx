@@ -10,8 +10,8 @@ export default function Tracker() {
     return (
       <div className="p-6 flex flex-col items-center gap-3 text-center">
         <div className="text-4xl">🦗</div>
-        <p className="text-sm font-semibold text-white">Crickets... complete silence</p>
-        <p className="text-xs text-slate-500">Your job tracker is cleaner than your inbox. Go find some job listings and click "Apply Now" to feed the ATS machine!</p>
+        <p className="text-sm font-semibold text-ink">Crickets... complete silence</p>
+        <p className="text-xs text-muted">Your job tracker is cleaner than your inbox. Go find some job listings and click "Apply Now" to feed the ATS machine!</p>
       </div>
     );
   }
@@ -38,21 +38,21 @@ function JobCard({
     <div className="glass-card p-3 flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-white truncate">{job.jobTitle}</p>
-          <p className="text-xs text-slate-400 truncate">{job.company} · {job.location}</p>
+          <p className="text-sm font-semibold text-ink truncate">{job.jobTitle}</p>
+          <p className="text-xs text-muted truncate">{job.company} · {job.location}</p>
         </div>
         <button
           onClick={() => onRemove(job.id)}
-          className="text-slate-600 hover:text-red-400 transition-colors text-xs shrink-0"
+          className="text-muted hover:text-danger transition-colors text-xs shrink-0"
           title="Remove"
         >✕</button>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
         <span className={`badge badge-${job.status.toLowerCase()}`}>{job.status}</span>
-        <span className="text-xs text-slate-500">{new Date(job.dateApplied).toLocaleDateString()}</span>
+        <span className="text-xs text-muted">{new Date(job.dateApplied).toLocaleDateString()}</span>
         {job.targetSalary && job.targetSalary !== '—' && (
-          <span className="text-xs text-slate-500">{job.targetSalary}</span>
+          <span className="text-xs text-muted">{job.targetSalary}</span>
         )}
       </div>
 

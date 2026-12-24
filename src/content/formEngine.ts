@@ -254,8 +254,8 @@ function fillRadio(anchor: HTMLInputElement, value: string): boolean {
 function highlight(el: HTMLElement) {
   const prevOutline = el.style.outline;
   const prevShadow = el.style.boxShadow;
-  el.style.outline = '2px solid #6366f1';
-  el.style.boxShadow = '0 0 0 3px rgba(99,102,241,0.3)';
+  el.style.outline = '2px solid #0a66c2';
+  el.style.boxShadow = '0 0 0 3px rgba(10,102,194,0.25)';
   setTimeout(() => {
     el.style.outline = prevOutline;
     el.style.boxShadow = prevShadow;

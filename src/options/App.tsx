@@ -8,12 +8,12 @@ import ResumeBuilder from './pages/ResumeBuilder';
 
 type Page = 'import' | 'profile' | 'builder' | 'tracker' | 'settings';
 
-const NAV: { id: Page; icon: string; label: string }[] = [
-  { id: 'import',   icon: '📥', label: 'Import Hub' },
-  { id: 'profile',  icon: '🧠', label: 'Super Info' },
-  { id: 'builder',  icon: '✨', label: 'Resume Builder' },
-  { id: 'tracker',  icon: '📋', label: 'Tracker' },
-  { id: 'settings', icon: '⚙️', label: 'Settings' },
+const NAV: { id: Page; label: string }[] = [
+  { id: 'import',   label: 'Import Hub' },
+  { id: 'profile',  label: 'Super Info' },
+  { id: 'builder',  label: 'Resume Builder' },
+  { id: 'tracker',  label: 'Tracker' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 export default function OptionsApp() {
@@ -23,39 +23,42 @@ export default function OptionsApp() {
   useEffect(() => { loadAll(); }, []);
 
   return (
-    <div className="min-h-screen flex bg-[#0f0f1a] print:bg-white print:min-h-0">
-      {/* Sidebar */}
-      <aside className="w-56 border-r border-white/8 flex flex-col pt-6 px-3 gap-1 shrink-0 print:hidden">
-        <div className="flex items-center gap-2 px-3 mb-6">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-bold">⚡</div>
-          <div>
-            <p className="text-sm font-bold text-white">AutoApply</p>
-            <p className="text-xs text-slate-500">v2.0</p>
+    <div className="min-h-screen flex flex-col bg-canvas print:bg-white print:min-h-0">
+      {/* Top navigation */}
+      <header className="bg-surface border-b border-line border-t-[3px] border-t-gold print:hidden">
+        <div className="max-w-5xl mx-auto px-6 flex items-center justify-between gap-6">
+          <div className="flex items-center gap-2.5 shrink-0 py-2.5">
+            <img src="/icons/icon128.png" alt="" className="w-8 h-8" />
+            <div>
+              <p className="text-sm font-bold leading-tight">AutoApply</p>
+              <p className="text-[11px] leading-tight text-gold-ink">Concept for LinkedIn Premium</p>
+            </div>
           </div>
+          <nav className="flex self-stretch">
+            {NAV.map((n) => (
+              <button
+                key={n.id}
+                onClick={() => setPage(n.id)}
+                aria-current={page === n.id ? 'page' : undefined}
+                className={`px-3.5 text-sm font-medium border-b-2 transition-colors ${
+                  page === n.id ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'
+                }`}
+              >
+                {n.label}
+              </button>
+            ))}
+          </nav>
         </div>
-        {NAV.map((n) => (
-          <button
-            key={n.id}
-            onClick={() => setPage(n.id)}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-left transition-all ${
-              page === n.id
-                ? 'bg-indigo-500/20 text-indigo-300'
-                : 'text-slate-400 hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <span className="text-base">{n.icon}</span> {n.label}
-          </button>
-        ))}
-      </aside>
+      </header>
 
       {/* Main */}
       <main className="flex-1 overflow-auto print:overflow-visible">
         {isLoading ? (
           <div className="flex items-center justify-center h-full print:hidden">
-            <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
+            <div className="w-8 h-8 rounded-full border-2 border-brand border-t-transparent animate-spin" />
           </div>
         ) : (
-          <div className="max-w-3xl mx-auto p-8 print:p-0 print:max-w-none">
+          <div className="max-w-3xl mx-auto px-6 py-7 print:p-0 print:max-w-none">
             {page === 'import'   && <ImportHub onNavigateToProfile={() => setPage('profile')} />}
             {page === 'profile'  && <Profile />}
             {page === 'builder'  && <ResumeBuilder />}

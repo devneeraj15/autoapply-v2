@@ -1,65 +1,74 @@
 @import "tailwindcss";
 
+/* Light, neutral theme meant to sit comfortably beside LinkedIn Premium.
+   AutoApply keeps its own logo: do not add LinkedIn's. */
+@theme {
+  --color-brand: #0a66c2;
+  --color-brand-dark: #004182;
+  --color-on-brand: #ffffff;
+  --color-canvas: #f4f2ee;
+  --color-surface: #ffffff;
+  --color-soft: #f0eeea;
+  --color-hover: #eae8e3;
+  --color-line: #dedbd5;
+  --color-ink: #1d1d1c;
+  --color-muted: #5b6470;
+  --color-ok: #01754f;
+  --color-danger: #b3261e;
+  --color-gold: #c37d16;
+  --color-gold-ink: #7a4a00;
+}
+
 @layer base {
   * { box-sizing: border-box; }
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background: #0f0f1a;
-    color: #e2e8f0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
     margin: 0;
   }
 }
 
 @layer components {
   .glass-card {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 16px;
-    backdrop-filter: blur(12px);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
   }
 
-  .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
-    color: #fff;
-    transition: all 0.2s ease;
-    border: none;
+  .btn-primary, .btn-secondary {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-sm;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
     cursor: pointer;
   }
-  .btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); }
-  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--color-brand); color: var(--color-on-brand); border: 1px solid var(--color-brand); }
+  .btn-primary:hover { background: var(--color-brand-dark); border-color: var(--color-brand-dark); }
+  .btn-primary:disabled { background: #dcd9d3; border-color: #dcd9d3; color: #5f5d59; cursor: not-allowed; }
 
-  .btn-secondary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm;
-    background: rgba(255,255,255,0.07);
-    color: #e2e8f0;
-    border: 1px solid rgba(255,255,255,0.12);
-    transition: all 0.2s ease;
-    cursor: pointer;
-  }
-  .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+  .btn-secondary { background: var(--color-surface); color: var(--color-brand); border: 1px solid var(--color-brand); }
+  .btn-secondary:hover { background: #ebf4fd; box-shadow: inset 0 0 0 1px var(--color-brand); }
+  .btn-secondary:disabled { border-color: #c9c6c0; color: #6b6964; cursor: not-allowed; }
+
+  .btn-primary:focus-visible, .btn-secondary:focus-visible { outline: 2px solid var(--color-brand-dark); outline-offset: 2px; }
 
   .input-field {
-    @apply w-full px-4 py-2.5 rounded-xl text-sm;
-    background: rgba(0,0,0,0.25);
-    border: 1px solid rgba(255,255,255,0.1);
-    color: #e2e8f0;
+    @apply w-full px-3 py-2 rounded-md text-sm;
+    background: var(--color-surface);
+    border: 1px solid #8c8984;
+    color: var(--color-ink);
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .input-field:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
-  }
-  .input-field::placeholder { color: #64748b; }
+  .input-field:focus { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
+  .input-field::placeholder { color: #6f6d68; }
 
   .badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
   }
-  .badge-applied    { background: rgba(99,102,241,0.2);  color: #a5b4fc; }
-  .badge-screening  { background: rgba(234,179,8,0.2);   color: #fde047; }
-  .badge-interview  { background: rgba(59,130,246,0.2);  color: #93c5fd; }
-  .badge-offer      { background: rgba(34,197,94,0.2);   color: #86efac; }
-  .badge-rejected   { background: rgba(239,68,68,0.2);   color: #fca5a5; }
-  .badge-withdrawn  { background: rgba(100,116,139,0.2); color: #94a3b8; }
+  .badge-applied    { background: #e3effb; color: #004182; }
+  .badge-screening  { background: #fbefd9; color: #7a4a00; }
+  .badge-interview  { background: #e2f0f5; color: #0b5566; }
+  .badge-offer      { background: #dff3ea; color: #01573b; }
+  .badge-rejected   { background: #fbe6e4; color: #8f1d17; }
+  .badge-withdrawn  { background: #eceae6; color: #4f4d49; }
 }
