@@ -6,7 +6,7 @@ Coordinate all specialist agents to deliver and verify the One-Stop Super Info &
 ## Pre-Execution Checklist (Think & Verify First)
 1. **Verify Skills & Environment**:
    - Confirm Node/npm, TypeScript (`tsc -b`), Vite (`vite build`), and Oxlint (`oxlint`) are available and passing.
-   - Inspect `manifest.json` permissions (`activeTab`, `storage`, `unlimitedStorage`, `scripting`, `tabs`, `declarativeNetRequest`, `cookies`).
+   - Inspect `manifest.json` permissions (`activeTab`, `storage`, `unlimitedStorage`, `scripting`, `tabs`, `declarativeNetRequest`).
    - Verify all 5 BYOK providers (`openai`, `anthropic`, `gemini`, `groq`, `ollama`) are wired in `src/background/index.ts` and `src/options/pages/Settings.tsx`.
 2. **Analyze All Points Before Coding**:
    - Data Import: Does `ImportHub.tsx` handle PDF, DOCX, TXT, MD, JSON, and raw pasted text without overwriting existing fields?

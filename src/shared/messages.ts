@@ -23,7 +23,6 @@ export type PopupToBackground =
   | { type: 'DRAFT_OUTREACH'; payload: { manager: HiringManagerInfo; profile: UserProfile; jd: ScrapedJD } }
   | { type: 'GENERATE_OUTREACH_ANALYSIS'; payload: { manager: HiringManagerInfo; profile: UserProfile; jd: ScrapedJD } }
   | { type: 'CUSTOMIZE_RESUME'; payload: { profile: UserProfile; jd: ScrapedJD } }
-  | { type: 'GET_LINKEDIN_COOKIE' }
   | { type: 'TEST_API_KEY'; payload?: { aiProvider: AIProvider; apiKey?: string; ollamaUrl?: string; ollamaModel?: string } }
   | { type: 'CHECK_PROFILE' };
 
