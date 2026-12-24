@@ -28,7 +28,12 @@ export default function Home() {
       /^https:\/\/(chrome\.google\.com\/webstore|chromewebstore\.google\.com)/i.test(url);
   }
 
-  /** Sends a message to the tab's content script, injecting it first if the tab predates the extension. */
+  /** LinkedIn does not allow extensions to read or automate its pages, so AutoApply stays off there. */
+  function isLinkedInUrl(url?: string) {
+    try { return /(^|\.)linkedin\.com$/i.test(new URL(url ?? '').hostname); } catch { return false; }
+  }
+
+  /** Messages the page script, adding it on first use. Access comes from activeTab, so only the page the user opens AutoApply on. */
   async function sendToTab<T = any>(tabId: number, message: unknown): Promise<T> {
     try {
       return await chrome.tabs.sendMessage(tabId, message);
@@ -43,7 +48,7 @@ export default function Home() {
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id) return [];
-      if (isRestrictedUrl(tab.url)) {
+      if (isRestrictedUrl(tab.url) || isLinkedInUrl(tab.url)) {
         restrictedRef.current = true; setPageRestricted(true);
         return [];
       }
@@ -71,12 +76,12 @@ export default function Home() {
     }
   }
 
-  const RESTRICTED_MSG = 'This page is protected by Chrome (chrome://, Web Store, etc.) and cannot be auto-filled.';
+  const RESTRICTED_MSG = 'AutoApply works on companies’ careers sites. It stays off on LinkedIn and on pages Chrome protects.';
 
   async function injectMapping(mapping: Record<string, string>) {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) throw new Error('No active tab.');
-    if (isRestrictedUrl(tab.url)) throw new Error(RESTRICTED_MSG);
+    if (isRestrictedUrl(tab.url) || isLinkedInUrl(tab.url)) throw new Error(RESTRICTED_MSG);
     const res = await sendToTab<{ filled?: number; total?: number }>(tab.id, {
       type: 'INJECT_ANSWERS',
       payload: { mapping },

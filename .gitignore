@@ -26,3 +26,4 @@ tsconfig.tsbuildinfo
 *.njsproj
 *.sln
 *.sw?
+*.zip

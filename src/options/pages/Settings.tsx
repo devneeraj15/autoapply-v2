@@ -132,6 +132,10 @@ export default function Settings() {
           </div>
         )}
 
+        <p className="text-xs text-ink bg-gold/10 border border-gold/25 rounded-lg px-3 py-2">
+          When you use an AI feature, AutoApply sends your saved info, the form’s questions and the job text to the provider selected here. Instant Fill sends nothing.
+        </p>
+
         <div className="flex items-center gap-3 flex-wrap">
           <button
             onClick={handleTestKey}

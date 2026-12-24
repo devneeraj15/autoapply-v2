@@ -4,7 +4,7 @@
 
 ## In short
 
-LinkedIn should offer Premium members a browser extension that remembers the answers a profile doesn't hold, uses them on any application form, and shows where every answer came from. A working prototype is in this repo. The proposed next step is a small pilot.
+Many jobs found on LinkedIn are finished on a company's own careers site. LinkedIn should offer Premium members a browser extension that goes there with them. It remembers the answers a profile doesn't hold, uses them on the form, and shows where every answer came from. A working, open source prototype is in this repo, so anyone can try it. The proposed next step is a small pilot.
 
 ## What Premium does today
 
@@ -53,4 +53,4 @@ Stop or rethink if members submit AI drafts unread, or if employers report weake
 - **Overlap.** How many sites and question types does Premium Apply Assistant already cover? LinkedIn has this data and this project does not.
 - **Volume.** Easier applying could mean more low-effort applications. Keeping submit manual helps, but may not be enough.
 - **Sensitive answers.** Right to work and salary need clear consent before they are synced to an account.
-- **Platform rules.** LinkedIn [does not allow](https://www.linkedin.com/help/linkedin/answer/90586) outside extensions to scrape or automate its site. A first-party version would use the member's own data directly.
+- **Platform rules.** AutoApply stays off linkedin.com, because LinkedIn [does not allow](https://www.linkedin.com/help/linkedin/answer/90586) outside extensions to scrape or automate its site. A first-party version would use the member's own data directly.

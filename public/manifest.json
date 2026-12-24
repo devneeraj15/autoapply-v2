@@ -1,14 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "AutoApply – AI Job Application Assistant",
-  "version": "2.3.0",
-  "description": "Fill any job application from one saved profile, and review every answer first. An independent concept for LinkedIn Premium.",
+  "name": "AutoApply",
+  "version": "2.4.0",
+  "description": "Fill job applications on companies' careers sites from one saved profile. Review AI drafts first. Free and open source.",
   "permissions": [
     "activeTab",
-    "storage",
-    "unlimitedStorage",
     "scripting",
-    "tabs",
+    "storage",
     "declarativeNetRequest"
   ],
   "host_permissions": [
@@ -17,11 +15,7 @@
     "https://generativelanguage.googleapis.com/*",
     "https://api.groq.com/*",
     "http://localhost/*",
-    "http://127.0.0.1/*",
-    "https://www.linkedin.com/*",
-    "https://www.indeed.com/*",
-    "https://*.myworkdayjobs.com/*",
-    "https://boards.greenhouse.io/*"
+    "http://127.0.0.1/*"
   ],
   "background": {
     "service_worker": "background.js",
@@ -30,28 +24,15 @@
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
-      "16":  "icons/icon16.png",
-      "48":  "icons/icon48.png",
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     }
   },
   "icons": {
-    "16":  "icons/icon16.png",
-    "48":  "icons/icon48.png",
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "options_page": "options.html",
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["assets/*"],
-      "matches": ["<all_urls>"]
-    }
-  ]
+  "options_page": "options.html"
 }

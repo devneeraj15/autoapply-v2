@@ -27,7 +27,7 @@ export default function PopupApp() {
         <div className="flex items-center gap-2">
           <img src="/icons/icon128.png" alt="" className="w-7 h-7" />
           <span className="font-bold text-ink text-sm">AutoApply</span>
-          <span className="text-[10px] font-medium text-gold-ink bg-gold/10 border border-gold/25 rounded-full px-2 py-0.5">Concept for LinkedIn Premium</span>
+          <span className="text-[10px] font-medium text-gold-ink bg-gold/10 border border-gold/25 rounded-full px-2 py-0.5">Free and open source</span>
         </div>
         <button
           onClick={() => chrome.runtime.openOptionsPage()}

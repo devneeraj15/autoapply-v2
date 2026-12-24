@@ -31,7 +31,7 @@ export default function OptionsApp() {
             <img src="/icons/icon128.png" alt="" className="w-8 h-8" />
             <div>
               <p className="text-sm font-bold leading-tight">AutoApply</p>
-              <p className="text-[11px] leading-tight text-gold-ink">Concept for LinkedIn Premium</p>
+              <p className="text-[11px] leading-tight text-gold-ink">Free and open source</p>
             </div>
           </div>
           <nav className="flex self-stretch">
